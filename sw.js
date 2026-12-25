@@ -1,5 +1,5 @@
 // Bump V whenever any file changes, so phones fetch the new version.
-const V='ski-6',FONT='ski-fonts';
+const V='ski-7',FONT='ski-fonts';
 const FILES=['./','index.html','manifest.webmanifest','lib/three.min.js','lib/OrbitControls.js','data/appi.json','data/sz.json','data/geto.json','data/tz.json','data/status.json','icons/apple-touch-icon.png','icons/icon-192.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('ski-')&&n!==V&&n!==FONT).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
