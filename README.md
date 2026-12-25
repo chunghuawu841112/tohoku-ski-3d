@@ -18,6 +18,7 @@ Settings → Pages → Source 選 Deploy from a branch → Branch 選 `main`、�
 ## 資料來源
 - 地形：國土地理院「地理院タイル（標高タイル）」加工製作
 - 雪道與纜車座標：© OpenStreetMap contributors，ODbL 1.0
+- 山林與雪道外觀：國土地理院空拍圖（地理院タイル 全国最新写真）轉成雪季樣子，存在 `img/`；遠山與田澤湖取自同院標高タイル
 - 停車場：位置取自 OpenStreetMap 與地理院空拍，費用與車位取自官網等
 - 餐廳：位置取自 OpenStreetMap，菜單取自官網與媒體報導（2026-12-25 查詢）
 - 天氣：Open-Meteo（CC BY 4.0，非商業免費）
