@@ -18,6 +18,7 @@ Settings → Pages → Source 選 Deploy from a branch → Branch 選 `main`、�
 ## 資料來源
 - 地形：國土地理院「地理院タイル（標高タイル）」加工製作
 - 雪道與纜車座標：© OpenStreetMap contributors，ODbL 1.0
+- 停車場：位置取自 OpenStreetMap 與地理院空拍，費用與車位取自官網等
 - 天氣：Open-Meteo（CC BY 4.0，非商業免費）
 - 3D：three.js r128（MIT）
 
