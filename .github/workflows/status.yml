@@ -1,0 +1,33 @@
+name: Resort status
+# Hourly 06:07-17:07 Japan time in the ski season. The result goes to the "status" branch.
+on:
+  schedule:
+    - cron: '7 21-23,0-8 * 1-5,11,12 *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [tools/status.py, .github/workflows/status.yml]
+permissions:
+  contents: write
+concurrency: status
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          pip install -q pillow
+          cp data/status.json old.json
+          if git fetch -q --depth=1 origin status; then
+            git show FETCH_HEAD:status.json > old.json
+            git show FETCH_HEAD:geto-images.json > imgs.json || rm -f imgs.json
+          fi
+          [ "$GITHUB_EVENT_NAME" = push ] && rm -f imgs.json
+          python3 tools/status.py old.json imgs.json
+      - run: |
+          cd out && git init -q -b status
+          git add . && git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "status"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" status
+        env:
+          TOKEN: ${{ github.token }}
