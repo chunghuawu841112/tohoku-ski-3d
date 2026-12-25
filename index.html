@@ -40,6 +40,7 @@ h1,h2,h3,p{margin:0}[hidden]{display:none!important}
 #cp svg{display:block;margin:auto}
 #toast{position:absolute;left:12px;right:76px;top:calc(76px + env(safe-area-inset-top,0px));background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:15px;font-weight:500;z-index:5;max-width:420px}
 #labels b.et{background:#6b2fb3;color:#fff}.dish{margin:6px 0 0;padding-left:1.2em}.dish li{margin:2px 0;font-weight:700}
+#labels b.el{background:#fff;color:#0b1d33;border:2px solid #0b1d33;font-variant-numeric:tabular-nums}
 #labels b.pk{background:#0b57d0;color:#fff}
 .maps{display:flex;gap:10px;margin:10px 0 4px}.maps a{flex:1;display:grid;place-items:center;min-height:48px;border-radius:12px;font-weight:700;text-decoration:none;background:var(--red);color:#fff!important}.maps a+a{background:none;color:inherit!important;box-shadow:inset 0 0 0 2px var(--line)}
 #labels b.gps{background:#0a6cff;border-radius:99px}
@@ -62,7 +63,7 @@ h1,h2,h3,p{margin:0}[hidden]{display:none!important}
 <main id="stage">
 <canvas id="gl" aria-label="滑雪場 3D 地形圖"></canvas><div id="labels"></div>
 <div id="top"><h1>東北雪場立體圖</h1><div id="tabs" role="tablist"><button role="tab" data-r="appi">安比高原</button><button role="tab" data-r="sz">雫石</button><button role="tab" data-r="geto">夏油高原</button><button role="tab" data-r="tz">田澤湖</button></div></div>
-<div id="side"><button id="cp" aria-label="回到正面視角"><svg width="30" height="30" viewBox="-15 -15 30 30"><g id="nd"><path d="M0-13 5 1H-5z" fill="#d92b2b"/><path d="M0 13 5-1H-5z" fill="currentColor" opacity=".45"/></g></svg></button><button id="sl" aria-pressed="false"><span data-i="slope"></span>坡度</button><button id="ex" aria-pressed="false"><span data-i="tall"></span>加高</button><button id="me" aria-pressed="false"><span data-i="loc"></span>定位</button></div><div id="toast" role="status" hidden></div>
+<div id="side"><button id="cp" aria-label="回到正面視角"><svg width="30" height="30" viewBox="-15 -15 30 30"><g id="nd"><path d="M0-13 5 1H-5z" fill="#d92b2b"/><path d="M0 13 5-1H-5z" fill="currentColor" opacity=".45"/></g></svg></button><button id="sl" aria-pressed="false"><span data-i="slope"></span>坡度</button><button id="ex" aria-pressed="false"><span data-i="tall"></span>海拔</button><button id="me" aria-pressed="false"><span data-i="loc"></span>定位</button></div><div id="toast" role="status" hidden></div>
 <div id="key"></div>
 <div id="wait">正在載入真實地形</div>
 <section id="hud" hidden aria-live="off"><h2 id="hn"></h2><div class="n"><span>坡度 <strong id="hs"></strong></span><span>標高 <strong id="hz"></strong></span><span>剩 <strong id="hd"></strong></span></div><div id="cue" aria-live="polite"></div></section>
@@ -128,7 +129,8 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('ski3d')||'{}'))}catch{}
 if(['appi','sz','geto','tz'].includes(location.hash.slice(1)))S.r=location.hash.slice(1);
 if(!SIZE[S.r])S.r='appi';
 const save=()=>{try{localStorage.setItem('ski3d',JSON.stringify(S))}catch{}};
-const cache={};let D,sel=null,hi=null,play=null,EX=1,slopeMode=false,showPath=null;
+const cache={};let D,sel=null,hi=null,play=null,EX=1,slopeMode=false,elevMode=false,showPath=null;
+const EL={on:{value:0},lo:{value:0},hi:{value:1}},ELC=['#4f9fd0','#7cc9a8','#e9e08a','#f0a45a','#d0607e'];
 
 /* ---------- three ---------- */
 const T=THREE,ren=new T.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});
@@ -224,10 +226,17 @@ function build(){
   const all=[...d.courses.flatMap(c=>c.runs.map(r=>[r.map(p=>p.i),c.id==='shira'?170:c.id==='yama'||c.id==='karu'?26:52])),...d.lk.map(l=>[l.ids,22]),...Object.values(d.lifts).map(L=>[L.pts,16])];
   for(const[c,col,ad]of[[x,'#dfeaf4',14],[x,'#ffffff',0],[mx,'#fff',18]]){c.lineCap=c.lineJoin='round';c.strokeStyle=col;all.forEach(([i,wd])=>draw(c,i,wd+ad))}
   d.places.forEach(p=>{for(const c of[x,mx]){c.fillStyle='#fff';c.beginPath();c.arc(p.p[0]*q,p.p[1]*q,45*q,0,7);c.fill()}});
-  const tx=new T.CanvasTexture(cv);tx.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());root.add(new T.Mesh(g,new T.MeshLambertMaterial({map:tx,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})));
+  const tx=new T.CanvasTexture(cv);tx.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());const gm=new T.MeshLambertMaterial({map:tx,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  {const E=[];d.courses.forEach(c=>c.cat||c.runs.flat().forEach(p=>E.push(d.N[p.i][1])));for(const k in d.lifts)E.push(d.N[d.lifts[k].a][1],d.N[d.lifts[k].b][1]);d.lo=Math.floor(Math.min(...E)/50)*50;d.hi=Math.ceil(Math.max(...E)/50)*50;EL.lo.value=d.lo;EL.hi.value=d.hi}
+  gm.extensions={derivatives:true};gm.onBeforeCompile=o=>{Object.assign(o.uniforms,{eOn:EL.on,eLo:EL.lo,eHi:EL.hi});o.vertexShader='varying float vE;\n'+o.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvE=position.y;');
+    o.fragmentShader='varying float vE;uniform float eOn,eLo,eHi;\n'+o.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+if(eOn>.5){float e=clamp((floor(vE/50.)*50.+25.-eLo)/(eHi-eLo),0.,1.)*4.;vec3 k=${ELC.map(c=>`vec3(${hex(c).map(v=>v.toFixed(3))})`).reduce((a,c,i)=>i?`mix(${a},${c},clamp(e-${i-1}.,0.,1.))`:c,'')};
+float g=length(vec2(dFdx(vE),dFdy(vE)))+1e-4,a5=abs(fract(vE/50.-.5)-.5)*50./g,a1=abs(fract(vE/100.-.5)-.5)*100./g;
+diffuseColor.rgb=mix(diffuseColor.rgb,k,.86);diffuseColor.rgb*=1.-.42*(1.-smoothstep(.4,1.2,a5))*step(g,14.);diffuseColor.rgb*=1.-.45*(1.-smoothstep(.9,2.,a1));}`)};
+  root.add(new T.Mesh(g,gm));
   /* trees: decoration */
   const md=mx.getImageData(0,0,mask.width,mask.height).data,N=innerWidth<820?5200:9000,cg=new T.ConeGeometry(7,22,5);cg.translate(0,9.5,0);const tr=new T.InstancedMesh(cg,new T.MeshLambertMaterial({color:0xffffff}),N),m4=new T.Matrix4(),c1=new T.Color();let n=0;
-  for(let i=0;i<N*3&&n<N;i++){const a=R()*w,b=R()*h;if(md[((b*q|0)*mask.width+(a*q|0))*4+3])continue;const s=.6+R()*.8;m4.makeScale(s,s*(.8+R()*.5),s);m4.setPosition(a,hgt(a,b)-1,b);tr.setMatrixAt(n,m4);const t=R();c1.setRGB(.22+t*.32,.36+t*.3,.38+t*.32);tr.setColorAt(n++,c1)}tr.count=n;root.add(tr);
+  for(let i=0;i<N*3&&n<N;i++){const a=R()*w,b=R()*h;if(md[((b*q|0)*mask.width+(a*q|0))*4+3])continue;const s=.6+R()*.8;m4.makeScale(s,s*(.8+R()*.5),s);m4.setPosition(a,hgt(a,b)-1,b);tr.setMatrixAt(n,m4);const t=R();c1.setRGB(.22+t*.32,.36+t*.3,.38+t*.32);tr.setColorAt(n++,c1)}tr.count=n;tr.visible=!elevMode;d.trees=tr;root.add(tr);
   /* runs */
   for(const c of d.courses){c.mesh=c.runs.map(r=>{const ids=r.map(p=>p.i);return ribbon(ids.map(i=>d.N[i]),r.map(p=>hex(COL[p.lv])),ids.map((_,j)=>slopeCol(gradAt(ids,j))),1.5,root)});ribs.push(...c.mesh.map(m=>({m,own:c.id})))}
   d.lk.forEach(l=>ribs.push({m:ribbon(l.ids.map(i=>d.N[i]),l.ids.map(()=>hex(COL[0])),l.ids.map((_,j)=>slopeCol(gradAt(l.ids,j))),1,root),own:'~',thin:1}));
@@ -252,11 +261,13 @@ const home=now=>{const P=[];for(const k in D.lifts)P.push(D.N[D.lifts[k].a],D.N[
 let LB=[];
 function labels(){$('labels').textContent='';LB=[];const add=(t,cl,p,own,pr,pre='',post='')=>{const e=document.createElement('b');e.innerHTML=pre+`<span>${esc(t)}</span>`+post;e.className=cl;$('labels').append(e);LB.push({e,p,own,pr,w:e.offsetWidth,h:e.offsetHeight})};
   for(const k in D.lifts){const L=D.lifts[k],m=L.cab[L.cab.length>>1];const cl=L.down?'l2w':'lf';add(L.s,cl,m,k,L.backup?9:1,lic(L),L.down?ic('two',14):'');add(L.s+' 乘車',cl,L.cab[0],k+'a',20,lic(L));add(L.s+' 下車',cl,L.cab[L.cab.length-1],k+'b',20,lic(L))}
+  if(elevMode)for(const k in D.lifts){const L=D.lifts[k];if(L.backup)continue;for(const i of[L.b,L.a]){add(Math.round(D.N[i][1]).toLocaleString()+' m','el',D.N[i],'el',1.2);LB[LB.length-1].k=k}}
+  if(elevMode)D.courses.forEach(c=>{const f=c.runs.flat();for(const q of[f[0],f[f.length-1]]){add(Math.round(D.N[q.i][1]).toLocaleString()+' m','el',D.N[q.i],'el',1.1);LB[LB.length-1].k=c.id;LB[LB.length-1].c=1}});
   D.courses.forEach(c=>{const r=c.runs.flat(),i=r[r.length*.45|0].i;const mu=D.must.find(x=>x.id===c.id);add(c.c||c.n,'l'+c.lv+(mu?' mu':''),D.N[i],c.id,mu?(mu.star?1.5:2.5):3+c.lv*.5,mu?ic('star',14):shp(c.lv))});D.places.forEach(p=>add(p.n,'pl',D.N[p.i],'p',2,ic(/山頂/.test(p.n)?'peak':/ホテル|センター/.test(p.n)?'house':'chair',15)));(D.parks||[]).forEach(p=>add('P '+p.s,'pk',[p.p[0],hgt(...p.p),p.p[1]],'pk',2.2,''));(D.eats||[]).forEach(p=>add(p.s,'et',[p.p[0],hgt(...p.p),p.p[1]],'et',2.6,ic('eat',14)))}
 const v3=new T.Vector3();
 function hidden(p){const a=cam.position,n=26;for(let i=2;i<n-1;i++){const t=i/n,x=p[0]+(a.x-p[0])*t,z=p[2]+(a.z-p[2])*t;if(x<0||z<0||x>(D.w-1)*D.mpp||z>(D.hh-1)*D.mpp)break;if(hgt(x,z)*EX>(p[1]*EX+14)+(a.y-p[1]*EX-14)*t+6)return true}return false}
 function place(){const w=$('stage').clientWidth,h=$('stage').clientHeight,used=[],mid={};showPath?.forEach(g=>{if(g.kind!=='link')mid[g.own.replace('-','')]=g.kind==='lift'?g.L.cab[g.L.cab.length>>1]:D.N[g.e[g.e.length>>1].b]});const act=showPath?new Set(showPath.map(g=>g.own.replace('-',''))):sel?new Set([sel]):hi;
-  LB.map(l=>{const o=l.own.replace(/[ab]$/,''),isEnd=/^L_.*[ab]$/.test(l.own)&&D.lifts[o];let pr=l.pr;if(pr<0)return[-1,l];if(isEnd)pr=act&&act.has(o)&&!showPath?.length?0:20;else if(act&&act.has(l.own))pr=.5;else if(act&&l.own!=='p')pr=20;if(play&&pr>=3&&!(act&&act.has(l.own)))pr=20;return[pr,l]}).sort((a,b)=>a[0]-b[0]).forEach(([pr,l])=>{
+  LB.map(l=>{const o=l.own.replace(/[ab]$/,''),isEnd=/^L_.*[ab]$/.test(l.own)&&D.lifts[o];let pr=l.pr;if(pr<0)return[-1,l];if(l.own==='el')return[play||(act?!act.has(l.k):l.c)?20:pr,l];if(isEnd)pr=act&&act.has(o)&&!showPath?.length?0:20;else if(act&&act.has(l.own))pr=.5;else if(act&&l.own!=='p')pr=20;if(play&&pr>=3&&!(act&&act.has(l.own)))pr=20;return[pr,l]}).sort((a,b)=>a[0]-b[0]).forEach(([pr,l])=>{
     let ok=pr<20;const P=mid[l.own]||l.p;if(ok){v3.set(P[0],P[1]*EX+8,P[2]).project(cam);const x=(v3.x+1)/2*w,y=(1-v3.y)/2*h,b=[x-l.w/2-3,y-l.h-6,x+l.w/2+3,y-2];ok=v3.z<1&&b[0]>2&&b[2]<w-2&&b[1]>(play?120:60)&&b[3]<h-(play?110:$('key').offsetHeight+14)&&!used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1])&&(pr<0||!hidden(P));if(ok){used.push(b);l.e.style.transform=`translate(${b[0]+3|0}px,${b[1]|0}px)`}}
     l.e.style.visibility=ok?'':'hidden'})}
 let over=null;
@@ -264,7 +275,7 @@ function overlay(){if(over){root.remove(over);over.traverse(o=>{o.geometry?.disp
   for(const g of showPath){const L=g.kind==='lift',ids=L?null:[g.a,...g.e.map(e=>e.b)],p=L?(g.dn?[...g.L.cab].reverse():g.L.cab):ids.map(i=>D.N[i]);if(p.length<2)continue;
     ribs.push({m:ribbon(p,p.map((_,i)=>hex(L&&g.L.down?TW:COL[L?4:g.kind==='link'?0:g.e[Math.max(0,i-1)].lv])),p.map((_,i)=>L?hex(g.L.down?TW:COL[4]):slopeCol(gradAt(ids,i))),2,over),own:g.own,ov:1,lift:L})}}
 function paint(){overlay();const act=showPath?new Set(showPath.map(g=>g.own.replace('-',''))):sel?new Set([sel]):hi;for(const r of ribs){const on=r.ov||!act||(!showPath&&act.has(r.own));r.on=on&&!!act;r.m.material.uniforms.op.value=on?1:.2;r.m.material.uniforms.mode.value=slopeMode&&!r.lift?1:0;r.m.renderOrder=r.ov?4:on?3:2;if(r.own!=='~'&&D.by[r.own]?.backup&&!r.on)r.m.material.uniforms.op.value=.3}
-  $('key').innerHTML=(slopeMode?[['#12a04a','10° 以下'],['#f2b80d','10–17°'],['#f2730d','17–25°'],['#d91a1a','25° 以上']]:[[COL[1],'初級',1],[COL[2],'中級',2],[COL[3],'上級',3],[COL[4],'纜車'],[TW,'可搭下山']]).map(([c,t,l])=>`<span>${l?`<svg class="s k${l}" width="13" height="13" viewBox="-.5 -.5 13 13" style="fill:${c}">${LS[l]}</svg>`:`<i style="background:${c}"></i>`}${t}</span>`).join('')+(slopeMode?'':'<span>箭頭＝前進方向</span>')}
+  $('key').innerHTML=(slopeMode?[['#12a04a','10° 以下'],['#f2b80d','10–17°'],['#f2730d','17–25°'],['#d91a1a','25° 以上']]:[[COL[1],'初級',1],[COL[2],'中級',2],[COL[3],'上級',3],[COL[4],'纜車'],[TW,'可搭下山']]).map(([c,t,l])=>`<span>${l?`<svg class="s k${l}" width="13" height="13" viewBox="-.5 -.5 13 13" style="fill:${c}">${LS[l]}</svg>`:`<i style="background:${c}"></i>`}${t}</span>`).join('')+(slopeMode?'':'<span>箭頭＝前進方向</span>')+(elevMode?`<span style="flex-basis:100%"><b>${D.lo.toLocaleString()} m</b> <i style="width:110px;height:10px;margin:0 4px;vertical-align:0;background:linear-gradient(90deg,${ELC})"></i><b>${D.hi.toLocaleString()} m</b>　線距 50 m</span>`:'')}
 
 /* ---------- playback ---------- */
 function start(P,title){const G=steps(P);showPath=G;const pts=[];G.forEach((g,gi)=>{const put=(p,air)=>{const l=pts[pts.length-1];const s=l?Math.hypot(p[0]-l.p[0],p[2]-l.p[2]):0;if(l&&s<.5)return;pts.push({p,g:gi,air,s:(l?l.s:0)+s})};
@@ -366,7 +377,7 @@ $('nav').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
 $('tabs').addEventListener('click',e=>{const r=e.target.dataset.r;if(r&&r!==S.r){history.replaceState(null,'','#'+r);load(r)}});
 addEventListener('hashchange',()=>{const r=location.hash.slice(1);if(SIZE[r]&&r!==S.r)load(r)});
 $('cp').onclick=()=>home();$('sl').onclick=()=>{slopeMode=!slopeMode;$('sl').setAttribute('aria-pressed',slopeMode);paint()};
-$('ex').onclick=()=>{EX=EX===1?1.7:1;$('ex').setAttribute('aria-pressed',EX>1);root.scale.y=EX;showMe();view();toast(EX>1?'山的高度放大 1.7 倍，比較容易看出高低。再按一次變回真實比例':'已回到真實比例',4000)};
+$('ex').onclick=()=>{elevMode=!elevMode;$('ex').setAttribute('aria-pressed',elevMode);EL.on.value=elevMode?1:0;D.trees.visible=!elevMode;labels();showMe();paint();if(elevMode)toast('藍色低、紅色高。每條線差 50 m，白框是纜車站的海拔',5000)};
 $('pp').onclick=()=>{if(play.s>=play.tot){play.s=0;play.jump=1;play.run=true}else play.run=!play.run;$('pp').textContent=play.run?'暫停':'繼續'};
 $('sp').onclick=()=>{play.sp=play.sp===1?2:play.sp===2?4:1;$('sp').textContent=`速度 ${play.sp}×`};
 $('vw').onclick=()=>{play.air=!play.air;$('vw').textContent=play.air?'跟隨視角':'空拍視角'};$('xx').onclick=stop;
