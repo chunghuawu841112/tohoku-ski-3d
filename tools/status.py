@@ -32,6 +32,7 @@ def appi():
             seg.append(t)
         hrs=next((t for t in seg if re.search(r'\d:\d\d',t)),None);st=next((mark(t) for t in seg if mark(t)),None)
         L[k]=st or ('時刻 '+hrs if hrs else '未運行');H[k]=hrs
+    raw=get('https://www.appi.co.jp/snow-mountain-resort/info/').decode();q=raw.rfind('LIFT OPERATION');global DBG;DBG=[re.sub(r'\s+',' ',raw[q:q+2600]),T[a:a+30],[t for t in T if 'ゴンドラ' in t or '運行中' in t],T[next(i for i,t in enumerate(T) if 'コースオープン' in t):][:60]]
     if len(L)<5: raise ValueError(('lifts',L,T[a:a+30]))
     if L.get('L_G') in('運行中','預定運行') and re.search(r'安比ゴンドラ[^\n]{0,12}\n?[^\n]{0,12}(観光|遊覧)[^\n]{0,8}(運行中|営業中)',J): L['L_G']='只載觀光，不能帶雪具'
     zh={'L_G':'安比ゴンドラ','L_CQ':'セントラルクワッド','L_C2':'セントラル第2','L_C5':'セントラル第5','L_SQ':'ザイラークワッド','L_VQ':'ビスタクワッド'}
@@ -98,6 +99,7 @@ def look(b):
     for k,(x,y) in LAB.items():
         X,Y=round((x-1)*1.9216),round((y-69)*1.9216);n=sum(im.getpixel((X+i,Y+j))[3]>235 for i in range(-18,19,4) for j in(-11,-10,10,11))
         if n>=30: hit.append(k)
+    if not hit and abs(bb[0]-408)<20 and abs(bb[1]-244)<20 and abs(bb[2]-889)<20: hit=['A6'] # drawn without its badge
     small=im.resize((480,270),Image.NEAREST);R=[p for p in small.getdata() if p[3]>20];n=len(R)
     pink=sum(p[0]>p[2]+40 and p[0]>200 for p in R)/n;grey=sum(max(p[:3])-min(p[:3])<14 and p[0]<215 for p in R)/n;blue=sum(p[2]>p[0]+12 for p in R)/n
     return dict(d,k='run',id=hit,pink=round(pink,2),grey=round(grey,2),blue=round(blue,2),s='closed' if pink>.4 else 'standby' if grey>.4 else 'ungroomed' if blue>.4 else '?')
@@ -131,5 +133,5 @@ if __name__=='__main__':
         except Exception as e: log[k]=repr(e)[:900]
     print(json.dumps(log,ensure_ascii=False))
     os.makedirs('out',exist_ok=True)
-    json.dump(dict(read=STAMP,log=log,r=out),open('out/status.json','w'),ensure_ascii=False,indent=1)
+    json.dump(dict(read=STAMP,log=log,dbg=DBG,r=out),open('out/status.json','w'),ensure_ascii=False,indent=1)
     json.dump(cache,open('out/geto-images.json','w'),ensure_ascii=False,indent=1)
