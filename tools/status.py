@@ -1,6 +1,6 @@
 """Read each resort's public status page once and write out/status.json.
 A resort that can't be read or parsed keeps its previous entry, with its old time."""
-import sys,os,re,json,html,io,datetime as dt,urllib.request
+import sys,os,re,unicodedata,json,html,io,datetime as dt,urllib.request
 UA='tohoku-ski-3d status reader (+https://github.com/chunghuawu841112/tohoku-ski-3d)'
 NOW=dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
 STAMP=NOW.strftime('%Y-%m-%dT%H:%M')
@@ -19,6 +19,14 @@ def mark(s):
     if '準備' in s: return '準備中'
     if re.search('運休|見合|停止|終了|[×✕✖Ｘ]',s): return '停駛'
 
+def merge(parts):
+    # parts: [(segment label, 'open'|'ungroomed'|'closed')] of one run -> [state, detail]
+    on=[(n,q) for n,q in parts if q in('open','ungroomed')]
+    if not on: return ['closed','']
+    raw='沒壓雪' if all(q=='ungroomed' for _,q in on) else ''
+    if len(on)==len(parts): return ['open',raw]
+    return ['part','只開'+'、'.join(n for n,_ in on if n)+('，'+raw if raw else '')]
+APPI=[('ハヤブサ','hay'),('オオタカ','ota'),('カケス','kake'),('カッコウ','kakk'),('キツツキ','kit'),('ヤマバト','yama'),('カルガモ','karu'),('白樺','shira'),('イヌワシ','inu'),('ヤマガラ','gara'),('セキレイ','sek'),('ザイラーロング','sl'),('第1ザイラーA','s1a'),('第1ザイラーB','s1b'),('第1ザイラーC','s1c'),('第2ザイラーA','s2a'),('第2ザイラーB','s2b'),('第2ザイラーC','s2c'),('セカンド第1','se1'),('セカンド第2','se2'),('セカンド第3','se3')]
 def appi():
     B=get('https://www.appi.co.jp/snow-mountain-resort/info/');RAW=re.sub(r'(?s)<!--.*?-->','',B.decode('utf-8','replace'));T=tokens(B);J='\n'.join(T)
     names={'安比ゴンドラ':'L_G','セントラルクワッド':'L_CQ','セントラル第2リフト':'L_C2','セントラル第5リフト':'L_C5','ザイラークワッド':'L_SQ','ビスタクワッド':'L_VQ'}
@@ -35,16 +43,17 @@ def appi():
     x=('運行：'+'、'.join(run) if run else '目前沒有載滑雪客的纜車在運行')+'。'
     if plan: x+='預定運行：'+'、'.join(plan)+'。'
     if L.get('L_G','').startswith('只載'): x+=f"安比ゴンドラ只載觀光客（{H['L_G']}），不能帶雪具。"
-    g=next((i for i,t in enumerate(T) if 'コースオープン' in t),None);op=[]
-    if g:
-        areas={'セントラル','西森','ザイラー','セカンド'}
-        for i in range(g+1,min(g+260,len(T))):
-            if T[i] in '〇○◯●' :
-                for t in reversed(T[max(g+1,i-7):i]):
-                    if not re.fullmatch(r'[\d.]*\s*(cm)?|\d+[:：]\d\d|[×〇○◯●]',t) and t not in areas: op.append(re.sub(r'\s+','',t));break
-        x+=f"開放雪道 {len(op)} 段"+('：'+'、'.join(op) if 0<len(op)<9 else '')+'。'
+    g=next(i for i,t in enumerate(T) if 'コースオープン' in t);seg={};G=T[g+1:g+300]
+    for i,t in enumerate(G):
+        t=re.sub(r'\s+','',unicodedata.normalize('NFKC',t));hit=next((x for x in APPI if t.startswith(x[0])),None)
+        if not hit or '連絡' in t or len(t)>20: continue
+        w=next((u for u in G[i+1:i+5] if re.fullmatch('[〇○◯●△×✕]',u)),None)
+        if w: seg.setdefault(hit[1],[]).append((t[len(hit[0]):].strip('()（）'),'closed' if w in '×✕' else 'open'))
+    R={k:merge(v) for k,v in seg.items()}
+    if len(R)<10: raise ValueError(('runs',R,G[:40]))
+    x+=f"開放雪道 {sum(v[0]!='closed' for v in R.values())} 條。"
     m=re.search(r'(\d+)月(\d+)日\s*(\d+):(\d\d)\s*更新',J);dep=re.search(r'積雪\n(\d+)\s*\n?cm',J)
-    r=dict(at=stamp(*m.groups()) if m else STAMP,text=x,lifts=L)
+    r=dict(at=stamp(*m.groups()) if m else STAMP,text=x,lifts=L,runs=R)
     if dep: r['depth']=dep[1]+' cm'
     return r
 
@@ -64,11 +73,18 @@ def tz():
     run=[Z[k] for k in L if L[k]=='運行中']
     x='運行：'+'、'.join(run)+'。' if run else '官網顯示纜車全部準備中，還沒運行。' if set(L.values())=={'準備中'} else '目前沒有纜車在運行。'
     if not run and re.search('オープン延期',J): x+='官網有延後開幕的公告，新日期請看官網。'
-    C=['白樺コース','水沢コース','かもしかコース','かもしかジュニアコース','国体コース（上部）','国体コース（下部）','ユートピアコース','駒ケ岳第2コース','駒ケ岳第3コース','ぎんれい第2コース','ぎんれいパラダイス','水沢チャンピオンコース','黒森山コース','かもしか林間コース']
-    op=[c.replace('コース','') for c in C if re.search('滑走可|圧雪|オープン|OPEN|[○〇◯●]',after(T,c) or '') and not re.search('不可|準備|クローズ',after(T,c))]
-    if op: x+='開放雪道：'+'、'.join(op)+'。'
+    C={'白樺コース':'shira','水沢コース':'mizu','かもしかコース':'kamo','かもしかジュニアコース':'jr','国体コース（上部）':'koku 上部','国体コース（下部）':'koku 下部','ユートピアコース':'uto','駒ケ岳第2コース':'k2','駒ケ岳第3コース':'k3','ぎんれい第2コース':'g2','ぎんれいパラダイス':'para','水沢チャンピオンコース':'champ','黒森山コース':'kuro','かもしか林間コース':'rin'}
+    seg={}
+    for n,k in C.items():
+        w=after(T,n)
+        if w is None: continue
+        no=re.search('不可|準備|クローズ|CLOSE|閉鎖|[×✕✖]',w);yes=re.search('滑走可|圧雪|オープン|OPEN|[○〇◯●]',w)
+        if not no and not yes: print('unknown course word:',n,w);continue
+        k,_,part=k.partition(' ');seg.setdefault(k,[]).append((part,'closed' if no else 'ungroomed' if re.search('非圧雪|未圧雪',w) else 'open'))
+    R={k:merge(v) for k,v in seg.items()};n=sum(v[0]!='closed' for v in R.values())
+    if n: x+=f'開放雪道 {n} 條。'
     m=re.search(r'(\d+)/(\d+)[^\d]{0,8}(\d+):(\d\d)\s*更新',J);dep=re.search(r'積雪\s*(\d+)\s*cm',J)
-    r=dict(at=stamp(*m.groups()) if m else STAMP,text=x,lifts=L)
+    r=dict(at=stamp(*m.groups()) if m else STAMP,text=x,lifts=L,runs=R)
     if dep: r['depth']=dep[1]+' cm'
     return r
 
@@ -114,11 +130,16 @@ def geto(cache):
     run=[zh[k] for k in zh if L[k]=='運行中'];hold=[zh[k] for k in zh if L[k]=='暫停運行']
     x=('運行：'+'、'.join(run) if run else '目前沒有纜車在運行')+'。'
     if hold: x+='暫停：'+'、'.join(hold)+'。'
-    S={i:v['s'] for v in V if v['k']=='run' for i in v['id']}
-    if S and '?' not in S.values():
-        op=[c+('（沒壓雪）' if S.get(c)=='ungroomed' else '') for c in LAB if S.get(c) in(None,'ungroomed')]
-        x+='開放雪道：'+('、'.join(op) if op else '無')+'。'
-    return dict(at=STAMP,text=x+'官網沒公布積雪厚度。',lifts=L)
+    seg={}
+    for v in V:
+        if v['k']=='run':
+            for i in v['id']: seg.setdefault(i,[]).append(v['s'])
+    R={}
+    for c in LAB: # no overlay = the base picture's plain white, "groomed, open" in its legend
+        q=seg.get(c,['open'])
+        if '?' not in q: R[c.lower()]=['closed',''] if any(z in('closed','standby') for z in q) else ['open','沒壓雪' if 'ungroomed' in q else '']
+    x+=f"開放雪道 {sum(v[0]!='closed' for v in R.values())} 條。"
+    return dict(at=STAMP,text=x+'官網沒公布積雪厚度。',lifts=L,runs=R)
 
 if __name__=='__main__':
     old=json.load(open(sys.argv[1]));cache=json.load(open(sys.argv[2])) if os.path.exists(sys.argv[2]) else {}
