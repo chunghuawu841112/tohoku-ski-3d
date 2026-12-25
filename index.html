@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>東北雪場立體圖</title>
+<meta name="description" content="安比高原、雫石、夏油高原的 3D 雪道圖：看方向、查纜車、找路、模擬滑行，可離線使用。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="東北雪場"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0b2a6b">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101a2b);--ink:light-dark(#10213a,#eef4fb);--mut:light-dark(#51627a,#a9b8cc);--line:light-dark(#d9e1ea,#2a3950);--soft:light-dark(#eef3f8,#1b2940);--red:#d92b2b;--redt:light-dark(#c01f1f,#ff8b84);--g:#12833f;--b:#1262c4;--k:#15171c;--sky:light-dark(#8fc3ea,#1b3354);--sky2:light-dark(#e6f2fb,#5d7a9c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid #f0a500;outline-offset:2px}
+h1,h2,h3,p{margin:0}[hidden]{display:none!important}
+.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;flex:none}.s{fill:#fff;margin-right:4px;vertical-align:-1px}.l1,.l2,.l3{--cut:transparent}.lf{--cut:#d92b2b}.l2w{--cut:#a85a00}
+.lv{display:inline-block;border-radius:5px;color:#fff;font-size:13px;font-weight:700;padding:1px 7px;white-space:nowrap}
+.l1{background:var(--g)}.l2{background:var(--b)}.l3{background:var(--k);box-shadow:0 0 0 1px light-dark(transparent,#77839a)}.lf{background:var(--red)}.l0{background:#66758a}.l2w{background:#a85a00}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#stage{position:relative;flex:1 1 0;overflow:hidden;background:linear-gradient(var(--sky),var(--sky2) 60%)}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#top{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 0;pointer-events:none;z-index:4}
+#top h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#tabs{display:flex;background:var(--bg);border-radius:14px;padding:4px;max-width:420px;pointer-events:auto;box-shadow:0 2px 10px #0b1d3338}
+#tabs button{flex:1;min-height:44px;border-radius:11px;font-weight:700}
+#tabs [aria-selected=true]{background:var(--ink);color:var(--bg)}
+#side{position:absolute;right:12px;top:calc(76px + env(safe-area-inset-top,0px));display:grid;gap:8px;z-index:3}
+#side button span{display:block;height:23px}#side button{width:50px;height:52px;border-radius:12px;background:var(--bg);font-size:13px;font-weight:700;line-height:1.2;box-shadow:0 2px 8px #0b1d3330}
+#side [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#cp svg{display:block;margin:auto}
+#toast{position:absolute;left:12px;right:76px;top:calc(76px + env(safe-area-inset-top,0px));background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:15px;font-weight:500;z-index:5;max-width:420px}
+#labels b.gps{background:#0a6cff;border-radius:99px}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+#labels b{position:absolute;left:0;top:0;display:flex;align-items:center;gap:3px;border-radius:8px;padding:2px 7px 2px 5px;color:#fff;font-size:13px;line-height:1.4;white-space:nowrap;border:1.5px solid #fff;box-shadow:0 1px 5px #0007;will-change:transform}
+#labels b.pl{background:#fffffff0;color:#10213a;--cut:#fff;border-radius:99px;padding-right:9px}#labels .s{margin:0}#labels .mu .i{color:#ffd23f}
+#key{position:absolute;left:12px;bottom:10px;background:var(--bg);border-radius:9px;padding:4px 9px;font-size:13px;display:flex;gap:4px 10px;flex-wrap:wrap;max-width:calc(100% - 24px);z-index:3}
+#key i{display:inline-block;width:16px;height:6px;border-radius:3px;margin-right:4px;vertical-align:2px;box-shadow:0 0 0 1px light-dark(transparent,#8b98ad)}
+#key .k3{stroke:light-dark(transparent,#aab6c8)}
+#wait{position:absolute;inset:0;display:grid;place-content:center;text-align:center;z-index:5;color:var(--ink);font-weight:700;pointer-events:none}
+#hud{position:absolute;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top,0px));background:var(--bg);border-radius:14px;padding:10px 14px;z-index:6;box-shadow:0 2px 12px #0b1d3344;max-width:460px}
+#hud h2{font-size:19px;line-height:1.3}
+#hud .n{display:flex;gap:16px;font-size:15px;color:var(--mut);font-variant-numeric:tabular-nums}
+#hud .n strong{color:var(--ink);font-size:18px}
+#cue{font-weight:700;color:var(--redt);min-height:1.5em}
+#ctl{position:absolute;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--bg);border-radius:14px;padding:8px 12px;display:grid;gap:4px;box-shadow:0 2px 12px #0b1d3344}
+#ctl div{display:flex;gap:8px}#ctl button{flex:1;min-height:44px;border-radius:10px;background:var(--soft);font-weight:700}
+#ctl input{width:100%;height:30px;accent-color:var(--red)}
+</style>
+<main id="stage">
+<canvas id="gl" aria-label="滑雪場 3D 地形圖"></canvas><div id="labels"></div>
+<div id="top"><h1>東北雪場立體圖</h1><div id="tabs" role="tablist"><button role="tab" data-r="appi">安比高原</button><button role="tab" data-r="sz">雫石</button><button role="tab" data-r="geto">夏油高原</button></div></div>
+<div id="side"><button id="cp" aria-label="回到正面視角"><svg width="30" height="30" viewBox="-15 -15 30 30"><g id="nd"><path d="M0-13 5 1H-5z" fill="#d92b2b"/><path d="M0 13 5-1H-5z" fill="currentColor" opacity=".45"/></g></svg></button><button id="sl" aria-pressed="false"><span data-i="slope"></span>坡度</button><button id="ex" aria-pressed="false"><span data-i="tall"></span>高低</button><button id="me" aria-pressed="false"><span data-i="loc"></span>定位</button></div><div id="toast" role="status" hidden></div>
+<div id="key"></div>
+<div id="wait">正在載入真實地形</div>
+<section id="hud" hidden aria-live="off"><h2 id="hn"></h2><div class="n"><span>坡度 <strong id="hs"></strong></span><span>標高 <strong id="hz"></strong></span><span>剩 <strong id="hd"></strong></span></div><div id="cue" aria-live="polite"></div></section>
+<section id="ctl" hidden><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="播放進度"><div><button id="pp">暫停</button><button id="sp">速度 1×</button><button id="vw">空拍視角</button><button id="xx">結束</button></div></section>
+</main>
+<style>
+#sheet{flex:0 0 auto;height:46%;background:var(--bg);display:flex;flex-direction:column;z-index:7;box-shadow:0 -3px 14px #0b1d3326}
+#sheet.min{height:auto}#sheet.min #body{display:none}
+#nav{display:flex;border-bottom:1px solid var(--line);flex:none}
+#nav button span{display:block;height:23px}#nav #fold span{transition:transform .2s}.min #fold span{transform:rotate(180deg)}#nav button{flex:1;min-height:56px;font-size:14px;line-height:1.3;--cut:var(--bg);font-weight:700;color:var(--mut);border-bottom:3px solid transparent}
+#nav [aria-selected=true]{color:var(--ink);border-color:var(--red)}
+#nav #fold{flex:0 0 52px}
+#body{overflow-y:auto;flex:1;padding:14px 16px calc(24px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain}
+#body h2{font-size:22px;line-height:1.25}#body h3{font-size:17px;margin:20px 0 6px}
+.mut{color:var(--mut);font-size:15px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;width:100%;text-align:left;padding:11px 0;border-bottom:1px solid var(--line);min-height:52px}
+.row em.ok{color:light-dark(#8f4b00,#ffb95c);font-weight:700}.row strong{font-weight:700}.row small{grid-column:2/4;color:var(--mut);font-size:14px}.row em{font-style:normal;font-size:14px;color:var(--mut)}
+.tag{min-width:38px;text-align:center}
+.go{display:block;width:100%;min-height:50px;border-radius:12px;background:var(--red);color:#fff;font-weight:700;font-size:17px;margin:12px 0 4px}
+.back{min-height:44px;font-weight:700;color:var(--mut);margin-top:-8px}
+.fig{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0 2px}.fig div{font-size:14px;color:var(--mut)}.fig b{display:block;font-size:23px;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums}
+.note{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:15px;margin-top:10px}
+ol.st{list-style:none;margin:10px 0 0;padding:0}ol.st li{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:7px 0;align-items:start}
+ol.st .lv{text-align:center;margin-top:2px}ol.st small{display:block;color:var(--mut);font-size:14px}
+.f{display:grid;gap:4px;margin-bottom:10px;font-weight:700;font-size:15px}
+select{width:100%;min-height:46px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);padding:0 10px}
+.seg{display:flex;gap:6px;margin:4px 0 6px}.seg button{flex:1;min-height:44px;border-radius:10px;background:var(--soft);font-weight:700;font-size:15px}.seg [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.dnb{width:100%;min-height:44px;border-radius:10px;background:var(--soft);font-weight:700;font-size:15px}.dnb[aria-pressed=true]{background:#a85a00;color:#fff}
+#body a{color:inherit;font-weight:700}
+svg.pf{display:block;width:100%;height:110px;margin-top:8px}
+@media(min-width:820px){body{flex-direction:row-reverse}#sheet,#sheet.min{width:390px;height:100%}#sheet.min #body{display:block}#nav #fold{display:none}#side{top:14px}}
+body.play #sheet,body.play #top,body.play #side,body.play #key{display:none}
+</style>
+<aside id="sheet"><div id="nav" role="tablist"><button role="tab" data-t="trip"><span data-i="path"></span>路線</button><button role="tab" data-t="must"><span data-i="star"></span>必滑</button><button role="tab" data-t="lift"><span data-i="gondola"></span>纜車</button><button role="tab" data-t="run"><span data-i="ski"></span>雪道</button><button role="tab" data-t="find"><span data-i="find"></span>找路</button><button id="fold" aria-label="收合或展開面板"><span data-i="fold"></span></button></div><div id="body"></div></aside>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const LV=['連絡','初級','中級','上級'],COL=['#6b7a8e','#12a04a','#1668d6','#14161b','#e02d2d'],TW='#e88a00',calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const IC={
+gondola:'<path d="M2 5.2 22 2.8M12 4v5"/><rect x="5" y="9" width="14" height="11.5" rx="3.2" fill="currentColor"/><path d="M7.6 12.2h3.3v3.4H7.6zM13.1 12.2h3.3v3.4h-3.3z" fill="var(--cut)" stroke="none"/>',
+rope:'<path d="M2 4.6 22 3.4M8.5 4.3 12 9l3.5-5"/><path d="M3 9h18l-1.6 11H4.6z" fill="currentColor"/><path d="M6 11.6h3.4v3.6H6.4zM10.6 11.6h2.8v3.6h-2.8zM14.6 11.6H18l-.4 3.6h-3z" fill="var(--cut)" stroke="none"/>',
+chair:'<path d="M2 5 22 3M12 4v5M7 9h10M7 9v9.5M17 9v9.5M5.5 14.5h13M7 18.5h10"/><path d="M7 10h10v4.5H7z" fill="currentColor"/>',
+peak:'<path d="M2 20 9.5 6l4 7 2.2-3.6L22 20z" fill="currentColor"/><path d="m9.5 6-2.6 4.9 1.7 1 1.2-1.1 1.6 1 .7-.9z" fill="var(--cut)" stroke="none"/>',
+house:'<path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10" fill="currentColor"/><path d="M10 14h4v6h-4z" fill="var(--cut)" stroke="none"/>',
+star:'<path d="m12 2.8 2.8 5.9 6.4.8-4.7 4.5 1.2 6.4L12 17.3l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z" fill="currentColor"/>',
+ski:'<circle cx="15.5" cy="4.6" r="2.2" fill="currentColor"/><path d="m13 8.5-4.5 4 4 2.5-1.5 4M13 8.5l3 3 3.5.5M3 17l15 4.500"/>',
+path:'<circle cx="5.500" cy="18.500" r="2.500" fill="currentColor"/><path d="M8 18.500h7a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h5"/><path d="m13.500 1.500 4 3-4 3z" fill="currentColor"/>',
+find:'<circle cx="10.500" cy="10.500" r="6.500"/><path d="m15.500 15.500 5.500 5.500"/>',
+slope:'<path d="M3 20h18L3 7z" fill="currentColor"/><path d="M12 5.500h8M17 2.500l3 3-3 3"/>',
+tall:'<path d="M2 20 8.500 10l6.500 10z" fill="currentColor"/><path d="M19 20V4M15.800 7.200 19 4l3.200 3.200"/>',
+fold:'<path d="m5 9 7 7 7-7"/>',play:'<path d="M7 4v16l13-8z" fill="currentColor"/>',pause:'<path d="M8 5v14M16 5v14" stroke-width="4"/>',eye:'<path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.800" fill="currentColor"/>',x:'<path d="m6 6 12 12M18 6 6 18"/>',
+loc:'<circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 1.500v4M12 18.500v4M1.500 12h4M18.500 12h4"/>',
+two:'<path d="M8 20V5M4.500 8.500 8 5l3.500 3.500M16 4v15M12.500 15.500 16 19l3.500-3.500"/>'},
+ic=(n,s=16)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`,
+LS=['','<circle cx="6" cy="6" r="5"/>','<rect x="1.200" y="1.200" width="9.600" height="9.600" rx="1"/>','<path d="M6 0l6 6-6 6-6-6z"/>'],shp=l=>LS[l]?`<svg class="s" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true">${LS[l]}</svg>`:'',lic=L=>ic(L.seat==='rope'?'rope':L.seat==='gondola'?'gondola':'chair',17);
+const SIZE={appi:293,sz:175,geto:106};
+let S={r:'appi',lv:2,tab:'trip',dn:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem('ski3d')||'{}'))}catch{}
+if(['appi','sz','geto'].includes(location.hash.slice(1)))S.r=location.hash.slice(1);
+if(!SIZE[S.r])S.r='appi';
+const save=()=>{try{localStorage.setItem('ski3d',JSON.stringify(S))}catch{}};
+const cache={};let D,sel=null,hi=null,play=null,EX=1,slopeMode=false,showPath=null;
+
+/* ---------- three ---------- */
+const T=THREE,ren=new T.WebGLRenderer({canvas:$('gl'),antialias:true,alpha:true});
+ren.setPixelRatio(Math.min(devicePixelRatio||1,2));
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(42,1,5,30000),ctl=new T.OrbitControls(cam,$('gl'));
+ctl.enableDamping=true;ctl.dampingFactor=.12;ctl.maxPolarAngle=1.45;ctl.minDistance=150;ctl.maxDistance=9000;ctl.screenSpacePanning=false;
+const sun=new T.DirectionalLight(0xfff4e2,.95),amb=new T.HemisphereLight(0xdcecff,0x8fa0b8,.62);scene.add(sun,sun.target,amb);
+let root=null,ribs=[],cars=[],skier=null,rider=null,W=20;
+const VS=`attribute vec3 side;attribute float along;attribute float v;attribute vec3 col;attribute vec3 scol;uniform float W;uniform float up;varying float a,vv;varying vec3 c,s;
+void main(){vec3 p=position+side*v*W*.5;vec4 w=modelMatrix*vec4(p,1.);vec3 d=normalize(cameraPosition-w.xyz);w.xyz+=d*W*.95+vec3(0.,up,0.);a=along;vv=v;c=col;s=scol;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const FS=`precision highp float;uniform float W,t,op,mode;varying float a,vv;varying vec3 c,s;
+void main(){vec3 k=mix(c,s,mode);float e=abs(vv);float q=fract((a+abs(vv)*W*.55)/(W*6.5)-t);float ch=smoothstep(.0,.02,q)*(1.-smoothstep(.15,.17,q))*(1.-smoothstep(.62,.7,e));k=mix(k,vec3(1.),ch*.95);k=mix(k,vec3(1.),smoothstep(.8,.88,e)*.9);gl_FragColor=vec4(k,op);}`;
+const hgt=(x,z)=>{const d=D,m=d.mpp;let i=Math.min(Math.max(x/m,0),d.w-1.001),j=Math.min(Math.max(z/m,0),d.hh-1.001);const a=i|0,b=j|0,f=i-a,g=j-b,o=b*d.w+a,h=d.h;return(h[o]*(1-f)+h[o+1]*f)*(1-g)+(h[o+d.w]*(1-f)+h[o+d.w+1]*f)*g};
+const slopeCol=g=>g<10?[.07,.63,.29]:g<17?[.95,.72,.05]:g<25?[.95,.45,.05]:[.85,.1,.1];
+const hex=h=>[1,3,5].map(i=>parseInt(h.substr(i,2),16)/255);
+function ribbon(pts,cols,scol,up,grp){
+  const n=pts.length,g=new T.BufferGeometry(),P=[],Sd=[],A=[],V=[],C=[],K=[],I=[];let al=0;
+  for(let i=0;i<n;i++){const p=pts[i],q=pts[Math.min(i+1,n-1)],r=pts[Math.max(i-1,0)];let dx=q[0]-r[0],dz=q[2]-r[2];const l=Math.hypot(dx,dz)||1;if(i)al+=Math.hypot(p[0]-r[0],p[2]-r[2]);
+    for(const v of[-1,1]){P.push(p[0],p[1],p[2]);Sd.push(-dz/l,0,dx/l);A.push(al);V.push(v);C.push(...cols[i]);K.push(...scol[i])}
+    if(i)I.push(2*i-2,2*i-1,2*i,2*i-1,2*i+1,2*i)}
+  const b=(k,a,s)=>g.setAttribute(k,new T.Float32BufferAttribute(a,s));b('position',P,3);b('side',Sd,3);b('along',A,1);b('v',V,1);b('col',C,3);b('scol',K,3);g.setIndex(I);
+  const m=new T.ShaderMaterial({vertexShader:VS,fragmentShader:FS,transparent:true,side:T.DoubleSide,depthWrite:false,uniforms:{W:{value:20},t:{value:0},op:{value:1},mode:{value:0},up:{value:up}}});
+  const o=new T.Mesh(g,m);o.frustumCulled=false;o.renderOrder=2;grp.add(o);return o}
+
+/* ---------- data to graph ---------- */
+function prep(d){
+  const bin=atob(d.H),u=new Uint8Array(bin.length);for(let i=0;i<u.length;i++)u[i]=bin.charCodeAt(i);
+  const dv=new DataView(u.buffer);d.h=new Float32Array(d.w*d.hh);for(let i=0;i<d.h.length;i++)d.h[i]=dv.getUint16(i*2,true)/10+d.z0;
+  D=d;d.N=[];d.E=[];d.key={};d.S={};d.by={};
+  const node=(x,z,key)=>{if(key&&d.key[key]!=null)return d.key[key];const i=d.N.length;d.N.push([x,hgt(x,z),z]);d.E.push([]);if(key)d.key[key]=i;return i};
+  const edge=(a,b,own,kind,lv,extra)=>{const p=d.N[a],q=d.N[b],l=Math.hypot(p[0]-q[0],p[2]-q[2]);d.E[a].push({a,b,own,kind,lv,len:l,up:q[1]-p[1],...extra})};
+  const dens=(k,curve)=>{const g=d.geo[k],ids=[],c=curve&&g.length>2?new T.CatmullRomCurve3(g.map(p=>new T.Vector3(p[0],0,p[1])),false,'centripetal'):null;
+    g.forEach((p,i)=>{ids.push(node(p[0],p[1],p.join()));if(i<g.length-1){const q=g[i+1],n=Math.ceil(Math.hypot(q[0]-p[0],q[1]-p[1])/14);for(let j=1;j<n;j++){let x=p[0]+(q[0]-p[0])*j/n,z=p[1]+(q[1]-p[1])*j/n;if(c){const v=c.getPoint((i+j/n)/(g.length-1));x=v.x;z=v.z}ids.push(node(x,z))}}});return ids};
+  for(const c of d.courses){c.runs=[];c.ids=[];d.by[c.id]=c;
+    for(const[s,l]of c.seg){const lv=c.force||l,ids=dens(s,1);d.S[s]={ids,lv,own:c.id};if(!c.cat)for(let i=1;i<ids.length;i++)edge(ids[i-1],ids[i],c.id,'run',lv);
+      const last=c.runs[c.runs.length-1];if(last&&last[last.length-1].i===ids[0])last.push(...ids.slice(1).map(i=>({i,lv})));else c.runs.push(ids.map(i=>({i,lv})));}
+    c.lv=Math.max(...c.runs.flat().map(p=>p.lv))}
+  d.lk=[];for(const[s,lv]of d.links){const ids=dens(s,1);d.S[s]={ids,lv};d.lk.push({ids,lv});for(let i=1;i<ids.length;i++){edge(ids[i-1],ids[i],s,'link',lv);if(d.two.includes(s))edge(ids[i],ids[i-1],s,'link',lv)}}
+  const near=(i,R)=>{const p=d.N[i];for(let j=0;j<d.nBase;j++){if(j===i)continue;const q=d.N[j],l=Math.hypot(p[0]-q[0],p[2]-q[2]);if(l<R){if(q[1]-p[1]<15&&!(d.E[i].some(e=>e.b===j)))edge(i,j,'walk','walk',1);if(p[1]-q[1]<15&&!(d.E[j].some(e=>e.b===i)))edge(j,i,'walk','walk',1)}}};
+  const ends=[];for(const k in d.lifts){const L=d.lifts[k];L.id=k;d.by[k]=L;L.pts=dens(k,0);L.a=L.pts[0];L.b=L.pts[L.pts.length-1];L.L=d.geo[k].reduce((s,p,i,a)=>i?s+Math.hypot(p[0]-a[i-1][0],p[1]-a[i-1][1]):0,0);ends.push(L.a,L.b)}
+  d.places.forEach(p=>{p.i=node(p.p[0],p.p[1]);ends.push(p.i)});
+  d.nBase=d.N.length;ends.forEach(i=>near(i,165));
+  for(const k in d.S){const a=d.S[k].ids;near(a[0],45);near(a[a.length-1],45)}
+  for(const k in d.lifts){const L=d.lifts[k];if(L.backup)continue;d.E[L.a].push({a:L.a,b:L.b,own:k,kind:'lift',lv:1,len:L.L,up:0});if(L.down)d.E[L.b].push({a:L.b,b:L.a,own:k+'-',kind:'lift',lv:1,len:L.L,up:0})}
+  /* cable heights */
+  for(const k in d.lifts){const L=d.lifts[k],n=L.pts.length,g=L.seat==='chair'?10:L.seat==='rope'?16:14,A=d.N[L.a],B=d.N[L.b];L.cab=L.pts.map((i,j)=>{const p=d.N[i];let y=p[1]+g;if(L.seat==='rope')y=Math.max(y,A[1]+12+(B[1]-A[1])*j/(n-1));return[p[0],y,p[2]]});
+    for(let r=0;r<6;r++)for(let j=1;j<n-1;j++)L.cab[j][1]=Math.max(L.cab[j][1],(L.cab[j-1][1]+L.cab[j+1][1])/2-.4)}
+  return d}
+function gradAt(ids,i,R=4){const a=D.N[ids[Math.max(0,i-R)]],b=D.N[ids[Math.min(ids.length-1,i+R)]];return Math.atan((a[1]-b[1])/(Math.hypot(a[0]-b[0],a[2]-b[2])||1))*57.3}
+
+function dij(src,goal,cost){const n=D.N.length,dist=new Float64Array(n).fill(1/0),from=new Array(n),H=[[0,src]];dist[src]=0;
+  const pop=()=>{const r=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let c=2*i+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[c][0]>=H[i][0])break;[H[c],H[i]]=[H[i],H[c]];i=c}}return r};
+  const push=x=>{H.push(x);let i=H.length-1;while(i){const p=i-1>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}};
+  while(H.length){const[c,i]=pop();if(c>dist[i])continue;if(goal&&goal(i,c)){const P=[];let k=i;while(k!==src){P.unshift(from[k]);k=from[k].a}return{end:i,path:P,cost:c}}
+    for(const e of D.E[i]){const w=cost(e);if(w==null)continue;if(c+w<dist[e.b]){dist[e.b]=c+w;from[e.b]=e;push([c+w,e.b])}}}
+  return goal?null:{dist,from}}
+const base=e=>e.kind==='walk'?e.len*4+Math.max(0,e.up)*25:e.kind==='link'?e.len*1.4+Math.max(0,e.up)*8:e.kind==='lift'?(e.own.endsWith('-')?(S.dn?e.len*.15:e.len+6000):e.len*.8+200):e.len;
+const route=(a,b,lv)=>dij(a,i=>i===b,e=>e.lv>lv?null:base(e));
+function trip(go){let cur=null,P=[];const isL=g=>g.startsWith('L_');
+  go.forEach((g,k)=>{const prev=go[k-1];
+    if(isL(g)){const L=D.lifts[g.replace('-','')],dn=g.endsWith('-'),st=dn?L.b:L.a;if(cur!=null&&cur!==st){const r=dij(cur,i=>i===st,e=>e.kind==='lift'?null:base(e)*(e.kind==='run'&&e.own!==prev?6:1));if(!r)throw Error('no path to '+g);P.push(...r.path)}const e=D.E[st].find(e=>e.own===g);P.push(e);cur=e.b}
+    else{const T=D.S[g]?new Set(D.S[g].ids):new Set(D.by[g].runs.flat().map(p=>p.i));if(cur==null)cur=[...T][0];
+      const r=dij(cur,i=>T.has(i)&&D.E[i].some(e=>e.own===g),e=>e.kind==='lift'?null:base(e)*(e.kind==='run'&&e.own!==prev?6:1));if(!r)throw Error('no path to '+g);P.push(...r.path);cur=r.end}});
+  const l=go[go.length-1];if(!isL(l)){let e;while(e=D.E[cur].find(e=>e.own===l)){P.push(e);cur=e.b}}
+  return P}
+function steps(P){const G=[];for(const e of P){const own=e.kind==='run'||e.kind==='lift'?e.own:'~',l=G[G.length-1];if(l&&l.own===own){l.e.push(e)}else G.push({own,kind:own==='~'?'link':e.kind,e:[e]})}
+  for(const g of G){g.len=g.e.reduce((s,e)=>s+e.len,0);g.up=Math.max(0,...g.e.map(e=>D.N[e.b][1]))-D.N[g.e[0].a][1];g.lv=Math.max(...g.e.map(e=>e.lv));g.a=g.e[0].a;g.b=g.e[g.e.length-1].b;
+    if(g.kind==='lift'){g.L=D.by[g.own.replace('-','')];g.dn=g.own.endsWith('-')}else if(g.kind==='run')g.c=D.by[g.own]}
+  return G}
+const nm=c=>c.c&&c.c!==c.n?c.c+' '+c.n:c.n;
+const brg=(a,b)=>Math.atan2(b[0]-a[0],-(b[2]-a[2]))*57.2958;
+const rel=(a,b)=>{let r=((b-a)%360+540)%360-180;const s=r<0?'左':'右',q=Math.abs(r);return q<25?'直走':q<70?s+'前方':q<115?s+'轉':q<155?s+'後方':'往後折返'};
+const DIR=['北','東北','東','東南','南','西南','西','西北'],dirn=b=>DIR[Math.round((b+360)%360/45)%8];
+
+/* ---------- scene ---------- */
+function rnd(s){return()=>(s=Math.imul(s^s>>>15,2246822519)+0x9e3779b9|0,((s^s>>>13)>>>0)/4294967296)}
+function merge(L){const P=[],N=[],C=[];for(const[w,hh,d,x,y,z,c,sh]of L){let g=(sh==='cone'?new T.ConeGeometry(w,hh,4,1):sh==='ball'?new T.SphereGeometry(w,10,7):new T.BoxGeometry(w,hh,d));if(sh==='cone')g.rotateY(Math.PI/4);g=g.toNonIndexed();g.translate(x,y,z);const k=new T.Color(c),p=g.attributes.position;P.push(...p.array);N.push(...g.attributes.normal.array);for(let i=0;i<p.count;i++)C.push(k.r,k.g,k.b)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));return g}
+const CAR={chair:()=>merge([[.07,.75,.07,0,.1,0,'#39424e'],[1.1,.09,.5,0,-.42,.1,'#2b3440'],[1.1,.5,.09,0,-.14,-.16,'#d92b2b'],[.07,.6,.07,-.55,-.15,.1,'#39424e'],[.07,.6,.07,.55,-.15,.1,'#39424e']]),
+  gondola:()=>merge([[.07,.4,.07,0,.5,0,'#39424e'],[.82,.3,.94,0,-.42,0,'#f2b100'],[.78,.36,.9,0,-.1,0,'#1f3347'],[.84,.1,.96,0,.13,0,'#ffcf33'],[.5,.08,.6,0,.22,0,'#f2b100']]),
+  rope:()=>merge([[.1,.4,.1,0,.52,.3,'#39424e'],[.1,.4,.1,0,.52,-.3,'#39424e'],[.9,.28,1.6,0,-.42,0,'#e88a00'],[.86,.36,1.54,0,-.1,0,'#1f3347'],[.92,.12,1.64,0,.14,0,'#ffffff']])},vm=()=>new T.MeshLambertMaterial({vertexColors:true});
+function build(){
+  if(root){scene.remove(root);root.traverse(o=>{o.geometry?.dispose();if(o.material){o.material.map?.dispose();o.material.dispose()}})}
+  over=null;root=new T.Group();root.scale.y=EX;scene.add(root);ribs=[];cars=[];const d=D,w=(d.w-1)*d.mpp,h=(d.hh-1)*d.mpp;
+  const g=new T.BufferGeometry(),P=new Float32Array(d.w*d.hh*3),U=new Float32Array(d.w*d.hh*2),I=new Uint32Array((d.w-1)*(d.hh-1)*6);let k=0;
+  for(let j=0;j<d.hh;j++)for(let i=0;i<d.w;i++){const o=j*d.w+i;P[o*3]=i*d.mpp;P[o*3+1]=d.h[o];P[o*3+2]=j*d.mpp;U[o*2]=i/(d.w-1);U[o*2+1]=1-j/(d.hh-1);if(i<d.w-1&&j<d.hh-1){I[k++]=o;I[k++]=o+d.w;I[k++]=o+1;I[k++]=o+1;I[k++]=o+d.w;I[k++]=o+d.w+1}}
+  g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('uv',new T.BufferAttribute(U,2));g.setIndex(new T.BufferAttribute(I,1));g.computeVertexNormals();
+  const cv=document.createElement('canvas'),q=2048/Math.max(w,h);cv.width=w*q|0;cv.height=h*q|0;const x=cv.getContext('2d'),R=rnd(7);
+  x.fillStyle='#a9bac6';x.fillRect(0,0,cv.width,cv.height);
+  for(let i=0;i<42000;i++){const s=R();x.fillStyle=s<.55?'#6f8592':s<.8?'#8fa3b0':'#dbe6ee';x.globalAlpha=.55;const r=1+R()*2.6;x.fillRect(R()*cv.width,R()*cv.height,r,r*1.3)}x.globalAlpha=1;
+  const mask=document.createElement('canvas');mask.width=cv.width;mask.height=cv.height;const mx=mask.getContext('2d',{willReadFrequently:true});
+  const draw=(c,ids,wd)=>{c.beginPath();ids.forEach((i,j)=>{const p=d.N[i];c[j?'lineTo':'moveTo'](p[0]*q,p[2]*q)});c.lineWidth=wd*q;c.stroke()};
+  const all=[...d.courses.flatMap(c=>c.runs.map(r=>[r.map(p=>p.i),c.id==='shira'?170:c.id==='yama'||c.id==='karu'?26:52])),...d.lk.map(l=>[l.ids,22]),...Object.values(d.lifts).map(L=>[L.pts,16])];
+  for(const[c,col,ad]of[[x,'#dfeaf4',14],[x,'#ffffff',0],[mx,'#fff',18]]){c.lineCap=c.lineJoin='round';c.strokeStyle=col;all.forEach(([i,wd])=>draw(c,i,wd+ad))}
+  d.places.forEach(p=>{for(const c of[x,mx]){c.fillStyle='#fff';c.beginPath();c.arc(p.p[0]*q,p.p[1]*q,45*q,0,7);c.fill()}});
+  const tx=new T.CanvasTexture(cv);tx.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());root.add(new T.Mesh(g,new T.MeshLambertMaterial({map:tx,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1})));
+  /* trees: decoration */
+  const md=mx.getImageData(0,0,mask.width,mask.height).data,N=innerWidth<820?5200:9000,cg=new T.ConeGeometry(7,22,5);cg.translate(0,9.5,0);const tr=new T.InstancedMesh(cg,new T.MeshLambertMaterial({color:0xffffff}),N),m4=new T.Matrix4(),c1=new T.Color();let n=0;
+  for(let i=0;i<N*3&&n<N;i++){const a=R()*w,b=R()*h;if(md[((b*q|0)*mask.width+(a*q|0))*4+3])continue;const s=.6+R()*.8;m4.makeScale(s,s*(.8+R()*.5),s);m4.setPosition(a,hgt(a,b)-1,b);tr.setMatrixAt(n,m4);const t=R();c1.setRGB(.22+t*.32,.36+t*.3,.38+t*.32);tr.setColorAt(n++,c1)}tr.count=n;root.add(tr);
+  /* runs */
+  for(const c of d.courses){c.mesh=c.runs.map(r=>{const ids=r.map(p=>p.i);return ribbon(ids.map(i=>d.N[i]),r.map(p=>hex(COL[p.lv])),ids.map((_,j)=>slopeCol(gradAt(ids,j))),1.5,root)});ribs.push(...c.mesh.map(m=>({m,own:c.id})))}
+  d.lk.forEach(l=>ribs.push({m:ribbon(l.ids.map(i=>d.N[i]),l.ids.map(()=>hex(COL[0])),l.ids.map((_,j)=>slopeCol(gradAt(l.ids,j))),1,root),own:'~',thin:1}));
+  /* lifts */
+  const red=hex(COL[4]),two=hex(TW),pole=new T.MeshLambertMaterial({color:0x5a6472}),bx=new T.BoxGeometry(1,1,1),HUT=merge([[20,9,16,0,4,0,'#8c3b34'],[20.6,2.6,16.6,0,5,0,'#ffe3a3'],[17,8,0,0,12.4,0,'#f4f8fc','cone']]);
+  for(const k in d.lifts){const L=d.lifts[k],rd=L.down?two:red;L.mesh=ribbon(L.cab,L.cab.map(()=>rd),L.cab.map(()=>rd),0,root);ribs.push({m:L.mesh,own:k,lift:1});
+    if(L.seat!=='rope')for(let i=4;i<L.pts.length-3;i+=8){const p=d.N[L.pts[i]],c=L.cab[i],t=new T.Mesh(bx,pole);t.scale.set(1.6,c[1]-p[1],1.6);t.position.set(p[0],(c[1]+p[1])/2,p[2]);root.add(t)}
+    for(const i of[L.a,L.b]){const p=d.N[i],t=new T.Mesh(HUT,vm());t.position.set(p[0],p[1],p[2]);root.add(t)}
+    const cnt=L.seat==='rope'?2:Math.min(34,Math.round(L.L/(L.seat==='gondola'?120:75))),im=new T.InstancedMesh(CAR[L.seat](),vm(),cnt);im.frustumCulled=false;root.add(im);if(!L.backup)cars.push({L,im,cnt});else im.visible=false}
+  skier=new T.Group();skier.add(new T.Mesh(merge([[.2,.1,3.5,-.34,.06,0,'#1668d6'],[.2,.1,3.5,.34,.06,0,'#1668d6'],[.3,.9,.34,-.32,.55,0,'#1f2c44'],[.3,.9,.34,.32,.55,0,'#1f2c44'],[1,1.05,.55,0,1.5,.08,'#ff5a1f'],[.5,.62,.3,0,1.6,-.32,'#ffd23f'],[.24,.8,.28,-.64,1.45,.2,'#e04a12'],[.24,.8,.28,.64,1.45,.2,'#e04a12'],[.06,1.5,.06,-.8,.85,.3,'#39424e'],[.06,1.5,.06,.8,.85,.3,'#39424e'],[.42,0,0,0,2.42,.05,'#ffffff','ball'],[.6,.2,.2,0,2.42,.36,'#14213a']]),vm()));skier.visible=false;scene.add(skier);if(rider)scene.remove(rider);rider=new T.Group();for(const k in CAR){const m=new T.Mesh(CAR[k](),vm());m.name=k;rider.add(m)}rider.visible=false;scene.add(rider);for(const o of[...skier.children,...rider.children]){o.renderOrder=10;o.material.transparent=true}
+  sun.target.position.set(w/2,d.z0,h/2);labels();home(true);paint();centered=false;if(fix)showMe()}
+let flight=null;
+function fly(pos,tgt,now){if(now||calm){cam.position.copy(pos);ctl.target.copy(tgt);ctl.update();flight=null}else flight={p0:cam.position.clone(),t0:ctl.target.clone(),p1:pos,t1:tgt,s:performance.now()}}
+function frame(pts,now,pitch=.62,pad=1.12){const b=new T.Box3();pts.forEach(p=>b.expandByPoint(new T.Vector3(p[0],p[1]*EX,p[2])));const c=b.getCenter(new T.Vector3());let X=0,Z=0;for(const k in D.lifts){const L=D.lifts[k],a=D.N[L.a],e=D.N[L.b];X+=a[0]-e[0];Z+=a[2]-e[2]}let an=Math.atan2(X,Z);
+  const f=new T.Vector3(Math.sin(an)*Math.cos(pitch),Math.sin(pitch),Math.cos(an)*Math.cos(pitch)),r=new T.Vector3(Math.cos(an),0,-Math.sin(an)),u=new T.Vector3().crossVectors(f,r),tv=Math.tan(cam.fov*Math.PI/360),th=tv*cam.aspect;let dist=350,v=new T.Vector3();
+  for(const p of pts){v.set(p[0],p[1]*EX,p[2]).sub(c);const z=v.dot(f);dist=Math.max(dist,Math.abs(v.dot(r))/th*pad+z,Math.abs(v.dot(u))/(tv*.8)*pad+z)}
+  const pos=c.clone().addScaledVector(f,dist);const gy=hgt(pos.x,pos.z)*EX+60;if(pos.y<gy)pos.y=gy;
+  sun.position.copy(sun.target.position).add(new T.Vector3(Math.sin(an+1.1)*3000,2300,Math.cos(an+1.1)*3000));fly(pos,c,now)}
+const home=now=>{const P=[];for(const k in D.lifts)P.push(D.N[D.lifts[k].a],D.N[D.lifts[k].b]);D.courses.forEach(c=>c.cat||c.runs.flat().forEach((p,i)=>i%8||P.push(D.N[p.i])));frame(P,now)};
+
+/* ---------- labels ---------- */
+let LB=[];
+function labels(){$('labels').textContent='';LB=[];const add=(t,cl,p,own,pr,pre='',post='')=>{const e=document.createElement('b');e.innerHTML=pre+`<span>${esc(t)}</span>`+post;e.className=cl;$('labels').append(e);LB.push({e,p,own,pr,w:e.offsetWidth,h:e.offsetHeight})};
+  for(const k in D.lifts){const L=D.lifts[k],m=L.cab[L.cab.length>>1];const cl=L.down?'l2w':'lf';add(L.s,cl,m,k,L.backup?9:1,lic(L),L.down?ic('two',14):'');add(L.s+' 乘車',cl,L.cab[0],k+'a',20,lic(L));add(L.s+' 下車',cl,L.cab[L.cab.length-1],k+'b',20,lic(L))}
+  D.courses.forEach(c=>{const r=c.runs.flat(),i=r[r.length*.45|0].i;const mu=D.must.find(x=>x.id===c.id);add(c.c||c.n,'l'+c.lv+(mu?' mu':''),D.N[i],c.id,mu?(mu.star?1.5:2.5):3+c.lv*.5,mu?ic('star',14):shp(c.lv))});D.places.forEach(p=>add(p.n,'pl',D.N[p.i],'p',2,ic(/山頂/.test(p.n)?'peak':/ホテル|センター/.test(p.n)?'house':'chair',15)))}
+const v3=new T.Vector3();
+function hidden(p){const a=cam.position,n=26;for(let i=2;i<n-1;i++){const t=i/n,x=p[0]+(a.x-p[0])*t,z=p[2]+(a.z-p[2])*t;if(x<0||z<0||x>(D.w-1)*D.mpp||z>(D.hh-1)*D.mpp)break;if(hgt(x,z)*EX>(p[1]*EX+14)+(a.y-p[1]*EX-14)*t+6)return true}return false}
+function place(){const w=$('stage').clientWidth,h=$('stage').clientHeight,used=[],mid={};showPath?.forEach(g=>{if(g.kind!=='link')mid[g.own.replace('-','')]=g.kind==='lift'?g.L.cab[g.L.cab.length>>1]:D.N[g.e[g.e.length>>1].b]});const act=showPath?new Set(showPath.map(g=>g.own.replace('-',''))):sel?new Set([sel]):hi;
+  LB.map(l=>{const o=l.own.replace(/[ab]$/,''),isEnd=/^L_.*[ab]$/.test(l.own)&&D.lifts[o];let pr=l.pr;if(pr<0)return[-1,l];if(isEnd)pr=act&&act.has(o)&&!showPath?.length?0:20;else if(act&&act.has(l.own))pr=.5;else if(act&&l.own!=='p')pr=20;if(play&&pr>=3&&!(act&&act.has(l.own)))pr=20;return[pr,l]}).sort((a,b)=>a[0]-b[0]).forEach(([pr,l])=>{
+    let ok=pr<20;const P=mid[l.own]||l.p;if(ok){v3.set(P[0],P[1]*EX+8,P[2]).project(cam);const x=(v3.x+1)/2*w,y=(1-v3.y)/2*h,b=[x-l.w/2-3,y-l.h-6,x+l.w/2+3,y-2];ok=v3.z<1&&b[0]>2&&b[2]<w-2&&b[1]>(play?120:60)&&b[3]<h-(play?110:$('key').offsetHeight+14)&&!used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1])&&(pr<0||!hidden(P));if(ok){used.push(b);l.e.style.transform=`translate(${b[0]+3|0}px,${b[1]|0}px)`}}
+    l.e.style.visibility=ok?'':'hidden'})}
+let over=null;
+function overlay(){if(over){root.remove(over);over.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});ribs=ribs.filter(r=>!r.ov);over=null}if(!showPath)return;over=new T.Group();root.add(over);
+  for(const g of showPath){const L=g.kind==='lift',ids=L?null:[g.a,...g.e.map(e=>e.b)],p=L?(g.dn?[...g.L.cab].reverse():g.L.cab):ids.map(i=>D.N[i]);if(p.length<2)continue;
+    ribs.push({m:ribbon(p,p.map((_,i)=>hex(L&&g.L.down?TW:COL[L?4:g.kind==='link'?0:g.e[Math.max(0,i-1)].lv])),p.map((_,i)=>L?hex(g.L.down?TW:COL[4]):slopeCol(gradAt(ids,i))),2,over),own:g.own,ov:1,lift:L})}}
+function paint(){overlay();const act=showPath?new Set(showPath.map(g=>g.own.replace('-',''))):sel?new Set([sel]):hi;for(const r of ribs){const on=r.ov||!act||(!showPath&&act.has(r.own));r.on=on&&!!act;r.m.material.uniforms.op.value=on?1:.2;r.m.material.uniforms.mode.value=slopeMode&&!r.lift?1:0;r.m.renderOrder=r.ov?4:on?3:2;if(r.own!=='~'&&D.by[r.own]?.backup&&!r.on)r.m.material.uniforms.op.value=.3}
+  $('key').innerHTML=(slopeMode?[['#12a04a','10° 以下'],['#f2b80d','10–17°'],['#f2730d','17–25°'],['#d91a1a','25° 以上']]:[[COL[1],'初級',1],[COL[2],'中級',2],[COL[3],'上級',3],[COL[4],'纜車'],[TW,'可搭下山']]).map(([c,t,l])=>`<span>${l?`<svg class="s k${l}" width="13" height="13" viewBox="-.5 -.5 13 13" style="fill:${c}">${LS[l]}</svg>`:`<i style="background:${c}"></i>`}${t}</span>`).join('')+(slopeMode?'':'<span>箭頭＝前進方向</span>')}
+
+/* ---------- playback ---------- */
+function start(P,title){const G=steps(P);showPath=G;const pts=[];G.forEach((g,gi)=>{const put=(p,air)=>{const l=pts[pts.length-1];const s=l?Math.hypot(p[0]-l.p[0],p[2]-l.p[2]):0;if(l&&s<.5)return;pts.push({p,g:gi,air,s:(l?l.s:0)+s})};
+    if(g.kind==='lift'){const c=g.dn?[...g.L.cab].reverse():g.L.cab;c.forEach(p=>put(p,1))}else{put(D.N[g.a]);g.e.forEach(e=>{const a=D.N[e.a],b=D.N[e.b],n=Math.ceil(e.len/20);for(let j=1;j<=n;j++){const x=a[0]+(b[0]-a[0])*j/n,z=a[2]+(b[2]-a[2])*j/n;put([x,hgt(x,z),z])}})}});
+  G.forEach((g,i)=>{const q=pts.filter(p=>p.g===i);g.s0=q[0]?.s??0;g.s1=q[q.length-1]?.s??g.s0});
+  play={G,pts,tot:pts[pts.length-1].s,s:0,run:true,sp:1,air:false,title,cp:null};document.body.classList.add('play');$('hud').hidden=$('ctl').hidden=false;$('pp').textContent='暫停';$('sp').textContent='速度 1×';$('vw').textContent='空拍視角';ctl.enabled=false;skier.visible=true;flight=null;size();paint()}
+function stop(){play=null;document.body.classList.remove('play');$('hud').hidden=$('ctl').hidden=true;ctl.enabled=true;skier.visible=rider.visible=false;size();view()}
+function at(s){const P=play.pts;let a=0,b=P.length-1;while(b-a>1){const m=a+b>>1;P[m].s<=s?a=m:b=m}const p=P[a],q=P[b],f=Math.min(1,Math.max(0,(s-p.s)/((q.s-p.s)||1)));return{x:p.p[0]+(q.p[0]-p.p[0])*f,y:p.p[1]+(q.p[1]-p.p[1])*f,z:p.p[2]+(q.p[2]-p.p[2])*f,g:p.g===q.g||f<.5?p.g:q.g}}
+let hudT=0;
+function tick(dt,now){const p=play;if(p.run){const g=p.G[at(p.s).g];p.s+=dt*p.sp*(g.kind==='lift'?Math.max(110,(g.s1-g.s0)/14):45);if(p.s>=p.tot){p.s=p.tot;p.run=false;$('pp').textContent='重播'}}
+  const c=at(p.s),f=at(Math.min(p.tot,p.s+45)),b=at(Math.max(0,p.s-25)),g=p.G[c.g];let dx=f.x-b.x,dz=f.z-b.z,l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
+  const an=Math.atan2(dx,dz);skier.position.set(c.x,c.y*EX-(g.kind==='lift'?6:0),c.z);skier.rotation.set(0,an,0);const lf=g.kind==='lift';skier.visible=!lf;rider.visible=lf;if(lf){rider.children.forEach(m=>m.visible=m.name===g.L.seat);const z=p.air?30:g.L.seat==='chair'?8:11;rider.scale.setScalar(z);rider.position.set(c.x,c.y*EX-z*.6,c.z);rider.rotation.set(0,an,0)}const far=p.air?620:g.kind==='lift'?95:62,hi=p.air?430:g.kind==='lift'?(g.dn?85:34):27;skier.scale.setScalar(p.air?12:2.4);
+  const want=new T.Vector3(c.x-dx*far,c.y*EX+hi,c.z-dz*far),look=new T.Vector3(c.x+dx*(p.air?120:55),(p.air?c.y:hgt(c.x+dx*55,c.z+dz*55)+(g.kind==='lift'?8:4))*EX,c.z+dz*(p.air?120:55));want.y=Math.max(want.y,hgt(want.x,want.z)*EX+18);
+  if(!p.cp){p.cp=want.clone();p.cl=look.clone()}else{const k=p.jump?1:1-Math.exp(-dt*2.4*Math.max(1,p.sp*.7));p.cp.lerp(want,k);p.cl.lerp(look,k)}p.jump=0;cam.position.copy(p.cp);cam.position.y=Math.max(cam.position.y,hgt(cam.position.x,cam.position.z)*EX+14);cam.lookAt(p.cl);ctl.target.copy(p.cl);
+  if(now-hudT>140){hudT=now;$('scrub').value=p.s/p.tot*1000;const gr=Math.atan((b.y-f.y)/l)*57.3;
+    $('hn').innerHTML=g.kind==='lift'?`${chip(g.L.down?'2w':'f',g.L.s)} ${g.dn?'搭下山：':'搭乘 '}${esc(g.L.n)}`:g.kind==='run'?`${chip(g.lv,LV[g.lv])} ${esc(nm(g.c))}`:'<span class="lv l0">連絡</span> 移動到下一段';
+    $('hs').textContent=g.kind==='lift'?'–':gr<-1.5?'上坡':Math.max(0,gr).toFixed(0)+'°';$('hz').textContent=Math.round(hgt(c.x,c.z)).toLocaleString()+' m';$('hd').textContent=Math.round(g.s1-p.s>0?g.s1-p.s:0).toLocaleString()+' m';
+    let n=p.G[c.g+1],k=c.g+1;while(n&&n.kind==='link'&&n.len<60)n=p.G[++k];const left=g.s1-p.s;let q='';
+    if(!n)q=left<150?'終點就在前方':'';else if(left<220){const T0=n.s0,a=at(Math.max(0,g.s1-30)),m=at(g.s1),d=at(Math.min(p.tot,T0+5)),e=at(Math.min(p.tot,T0+50));q=n.kind==='lift'?`前方搭 ${n.L.s} ${n.L.n}`:`${g.kind==='lift'?'下車後':'前方 '+Math.max(0,Math.round(left/10)*10)+' m'}${rel(brg([a.x,0,a.z],[m.x,0,m.z]),brg([d.x,0,d.z],[e.x,0,e.z]))}，${n.kind==='run'?'進 '+nm(n.c):'走連絡道'}`}
+    if(!p.run&&p.s>=p.tot)q='到了。可以按重播，或拖曳進度條再看一次';if($('cue').textContent!==q)$('cue').textContent=q}}
+
+/* ---------- panel ---------- */
+const chip=(l,t)=>{const L=(l==='f'||l==='2w')&&Object.values(D.lifts).find(x=>x.s===t);return`<span class="lv tag l${L&&L.down?'2w':l}">${L?lic(L)+' ':shp(+l)}${esc(t)}</span>`};
+function after(L,top){const src=top?L.b:L.a,r=dij(src,null,e=>e.kind==='link'||e.kind==='walk'?base(e):null),out=[];const lb=brg(D.N[L.pts[Math.max(0,L.pts.length-5)]],D.N[L.b]);
+  for(const c of D.courses){if(c.cat)continue;let best=null;for(const run of c.runs)run.forEach((p,i)=>{const v=r.dist[p.i];if(v<1000&&(run.length-i)*14>140&&(!best||v+i*6<best.v))best={v:v+i*6,i,run,node:p.i}});
+    if(best){const e=best.run[Math.min(best.run.length-1,best.i+6)].i;let up=0,len=0,k=best.node;while(k!==src){const x=r.from[k];up=Math.max(up,D.N[x.b][1]-D.N[src][1]);len+=x.len;k=x.a}if(best.i/best.run.length>.22&&up>6)continue;out.push({c,dir:rel(lb,brg(D.N[best.node],D.N[e])),comp:dirn(brg(D.N[best.node],D.N[e])),mid:best.i/best.run.length>.22,lv:Math.max(...best.run.slice(best.i).map(p=>p.lv)),first:best.run[best.i].lv,up,len,v:best.v})}}
+  return out.sort((a,b)=>a.first-b.first||a.v-b.v)}
+const dnText=L=>L.dt||'官網沒有說明能否下行。請先當成單程，別把它算進下山計畫。',dnTag=L=>L.down?'可下山':L.no?'↑ 只上山':'↑ 未註明';
+function lower(c){const e=c.runs[c.runs.length-1],r=dij(e[e.length-1].i,null,x=>x.kind==='lift'?null:base(x)),L=[];for(const k in D.lifts){const l=D.lifts[k],v=r.dist[l.a];if(v<1600&&!l.backup)L.push([v,l])}return L.sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1])}
+function joins(c){const e=c.runs[c.runs.length-1],i=e[e.length-1].i;return D.courses.filter(o=>o!==c&&!o.cat&&o.runs.some(r=>{const k=r.findIndex(p=>p.i===i);return k>=0&&k<r.length-3}))}
+function prof(c){const ids=c.runs.flat().map(p=>p.i);let s=0,P=ids.map((i,j)=>{if(j){const a=D.N[ids[j-1]],b=D.N[i];s+=Math.hypot(a[0]-b[0],a[2]-b[2])}return[s,D.N[i][1],gradAt(ids,j)]});const lo=Math.min(...P.map(p=>p[1])),hi=Math.max(...P.map(p=>p[1])),X=v=>v/s*340+5,Y=v=>84-(v-lo)/((hi-lo)||1)*68;
+  return`<svg class="pf" viewBox="0 0 350 110" preserveAspectRatio="none" role="img" aria-label="雪道側面坡度圖">${P.slice(1).map((p,i)=>`<path d="M${X(P[i][0])} ${Y(P[i][1])}L${X(p[0])+.4} ${Y(p[1])}V96H${X(P[i][0])}z" fill="rgb(${slopeCol(p[2]).map(v=>v*255|0)})"/>`).join('')}</svg><p class="mut">側面圖，左邊是起點 ${Math.round(P[0][1])} m，右邊是終點 ${Math.round(P[P.length-1][1])} m。綠色 10° 以下，紅色 25° 以上。</p>`}
+function stepList(G){return'<ol class="st">'+G.filter(g=>g.kind!=='link'||g.len>40||g.up>6).map(g=>{if(g.kind==='lift')return`<li>${chip('f',g.L.s)}<span><strong>${g.dn?'搭下山 ':''}${esc(g.L.n)}</strong><small>${Math.round(D.N[g.a][1])} m 到 ${Math.round(D.N[g.b][1])} m</small></span></li>`;if(g.kind==='run')return`<li>${chip(g.lv,LV[g.lv])}<span><strong>${esc(nm(g.c))}</strong><small>這段約 ${(Math.round(g.len/10)*10).toLocaleString()} m，下降 ${Math.round(D.N[g.a][1]-D.N[g.b][1])} m</small></span></li>`;return`<li>${chip(0,'連絡')}<span>移動約 ${Math.round(g.len/10)*10} m${g.up>6?`<small>需要上坡約 ${Math.round(g.up)} m（高程推算），可能要脫板走</small>`:''}</span></li>`}).join('')+'</ol>'}
+const foot=()=>`<h3>出發前先看官方</h3><p class="mut">${D.src.map(([t,u])=>`<a href="${u}" target="_blank" rel="noopener">${t}</a>`).join('、')}。官方雪道長度、坡度、纜車時刻於 2026-12-25 確認，當天是否開放請以官網為準。</p><h3>離線使用</h3><p class="mut">${offline?'三座雪場都已存在手機裡，沒有網路也能打開。':'正在把三座雪場存進手機，完成後沒有網路也能打開。'}定位只在你的手機上計算，不會傳出去。</p><h3>這張圖的準確度</h3><p class="mut">地形是國土地理院 10 m 高程（<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">地理院タイル</a>加工）。雪道與纜車座標來自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 貢獻者（ODbL）。樹木只是示意，雪道寬度不是實寬。現場請跟著標示和巡邏員走。</p>`;
+const lvSeg=()=>`<div class="seg" role="group" aria-label="我的程度">${[1,2,3].map(l=>`<button data-lv="${l}" aria-pressed="${S.lv===l}">${['','只滑初級','到中級','都可以'][l]}</button>`).join('')}</div>`;
+let cur={k:'list'},found=null,offline=false;
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{offline=true;if(D&&S.tab==='trip'&&cur.k==='list'&&!play){const t=$('body').scrollTop,p=cam.position.clone(),q=ctl.target.clone();view();$('body').scrollTop=t;flight=null}}).catch(()=>{});
+function spots(){const m=gpsNode(),o=m?[['me','目前位置（GPS）',m.i]]:[];o.push(...D.places.map((p,i)=>['p'+i,p.n,p.i]));for(const k in D.lifts){const L=D.lifts[k];if(L.backup)continue;o.push([k+'a',L.s+' '+L.n+'（乘車處）',L.a],[k+'b',L.s+' '+L.n+'（下車處）',L.b])}return o}
+function way(c){const a=D.places[0].i,b=c.runs[0][0].i;for(let l=1;l<4;l++){const r=route(a,b,l);if(r)return r.path}return null}
+function runP(c){const P=[];c.runs.forEach(r=>r.forEach((p,i)=>{if(i){const a=D.N[r[i-1].i],q=D.N[p.i];P.push({a:r[i-1].i,b:p.i,own:c.id,kind:'run',lv:p.lv,len:Math.hypot(a[0]-q[0],a[2]-q[2]),up:0})}}));return P}
+function view(){const B=$('body');hi=null;document.querySelectorAll('#nav [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));document.querySelectorAll('#tabs [data-r]').forEach(b=>b.setAttribute('aria-selected',b.dataset.r===S.r));
+  const bk='<button class="back" data-back>‹ 返回列表</button>';
+  if(cur.k==='lift'){const L=D.lifts[cur.id],A=after(L,1),a=D.N[L.a],b=D.N[L.b];sel=L.id;showPath=null;
+    B.innerHTML=bk+`<h2>${chip('f',L.s)} ${esc(L.n)}</h2><p class="mut">${esc(L.t)}｜${esc(L.h)}</p><div class="fig"><div><b>${Math.round(b[1]-a[1])} m</b>爬升</div><div><b>${(L.len||Math.round(L.L/10)*10).toLocaleString()} m</b>長度</div><div><b>${dirn(brg(a,b))}</b>行進方向</div></div>${L.backup?'':'<button class="go" data-ride>模擬搭一次</button>'}<h3>能搭下山嗎？${L.down?'可以':L.no?'不行':'官網沒寫'}</h3><p>${esc(dnText(L))}</p>${L.down?'<button class="go" data-down>模擬搭下山</button>':''}<h3>下車後可以滑</h3>${A.length?A.map(o=>`<button class="row" data-run="${o.c.id}">${chip(o.first,LV[o.first])}<strong>${esc(nm(o.c))}</strong><em>${o.dir}</em><small>朝${o.comp}${o.mid?'，從中段進入':''}${o.lv>o.first?`，後段有${LV[o.lv]}`:''}${o.up>6?`，先上坡約 ${Math.round(o.up)} m`:o.len>120?`，先移動約 ${Math.round(o.len/10)*10} m`:''}</small></button>`).join(''):'<p>下車處附近沒有直接相連的雪道。</p>'}<p class="note">左右是以下車時面向前方來看。實際下車坡道可能轉向，請再看現場指標。</p>`}
+  else if(cur.k==='run'){const c=D.by[cur.id],p=c.runs.flat(),a=D.N[p[0].i],b=D.N[p[p.length-1].i],L=c.cat?[]:lower(c),mu=D.must.find(x=>x.id===c.id),wy=c.cat?null:way(c),wl=wy&&Math.max(1,...wy.filter(e=>e.kind==='run').map(e=>e.lv));sel=c.id;showPath=null;const mix=new Set(p.map(q=>q.lv)).size>1;
+    B.innerHTML=bk+`<h2>${chip(c.lv,c.off)} ${esc(nm(c))}</h2><p style="margin-top:6px">${esc(c.d)}</p>${mu?`<p class="note"><strong>${mu.star?'首選必滑':'必滑'}</strong>　${esc(mu.w)}</p>`:''}<div class="fig"><div><b>${c.len.toLocaleString()} m</b>官方長度</div><div><b>${c.avg}°</b>平均坡度</div>${c.mx?`<div><b>${c.mx}°</b>最大坡度</div>`:''}<div><b>${dirn(brg(a,b))}</b>下滑方向</div></div><button class="go" data-ski>模擬滑一次</button>${prof(c)}${wy&&wy.length?`<h3>從${esc(D.places[0].n)}怎麼去</h3>${wl>c.runs[0][0].lv?`<p class="note">途中要先滑${LV[wl]}雪道。</p>`:''}${stepList(steps(wy))}<button class="go" data-way>從山下走到滑完</button>`:''}${mix?'<p class="note">這條雪道分段難度不同，3D 圖上的線會跟著變色。</p>':''}${c.cat||!joins(c).length?'':`<h3>滑到底，直接接上</h3>${joins(c).map(o=>`<button class="row" data-run="${o.id}">${chip(o.lv,o.off)}<strong>${esc(nm(o))}</strong><em>›</em></button>`).join('')}`}${L.length?`<h3>滑到底，附近的纜車</h3>${L.map(l=>`<button class="row" data-lift="${l.id}">${chip('f',l.s)}<strong>${esc(l.n)}</strong><em>${Math.round(D.N[l.a][1])} m</em></button>`).join('')}`:''}`}
+  else if(cur.k==='trip'){const t=D.trips[cur.i],G=steps(trip(t.go));sel=null;showPath=G;const run=G.filter(g=>g.kind==='run'),mx=Math.max(...run.map(g=>g.lv));
+    B.innerHTML=bk+`<h2>${chip(mx,'最難'+LV[mx])} ${esc(t.n)}</h2><p class="mut">${esc(t.w)}</p><div class="fig"><div><b>${(run.reduce((s,g)=>s+g.len,0)/1000).toFixed(1)} km</b>滑行（圖上量測）</div><div><b>${G.filter(g=>g.kind==='lift').length} 趟</b>纜車</div></div><button class="go" data-trip>跟著走一遍</button>${stepList(G)}`}
+  else if(S.tab==='trip'){sel=null;showPath=null;B.innerHTML=`<h2>${esc(D.name)}，第一次怎麼滑</h2><p class="mut">${esc(D.tag)}。點一條路線，會照順序帶你搭纜車、滑雪道。</p>${D.trips.map((t,i)=>`<button class="row" data-t3="${i}">${chip(t.lv,LV[t.lv])}<strong>${esc(t.n)}</strong><em>›</em><small>${esc(t.w)}</small></button>`).join('')}<h3>不想滑下山時</h3>${Object.values(D.lifts).filter(L=>L.down).map(L=>`<button class="row" data-lift="${L.id}">${chip('2w',L.s)}<strong>${esc(L.n)}</strong><em class="ok">可下山</em><small>${esc(L.dt)}</small></button>`).join('')}<p class="mut" style="margin-top:8px">其他纜車都請當成單程。</p><h3>第一次去要知道</h3>${D.tips.map(t=>`<p class="note">${esc(t)}</p>`).join('')}${foot()}`}
+  else if(S.tab==='must'){sel=null;showPath=null;hi=new Set(D.must.map(x=>x.id));B.innerHTML=`<h2>${esc(D.name)}必滑</h2><p class="mut">圖上有星星的就是這幾條。時間不多就先滑「首選」，點進去可以看怎麼去、模擬滑一次。</p>${D.must.map(x=>{const c=D.by[x.id];return`<button class="row" data-run="${c.id}">${chip(c.lv,c.off)}<strong>${x.star?'首選：':''}${esc(nm(c))}</strong><em>${c.len.toLocaleString()} m</em><small>${esc(x.w)}</small></button>`}).join('')}<p class="note">依官方介紹、滑雪網站和滑過的人的評價挑選，不是官方排名。當天是否開放請看官網。</p>`}
+  else if(S.tab==='lift'){sel=null;showPath=null;B.innerHTML=`<p class="mut">標示「可下山」的能搭下來，其他只能上山或官網未註明。點一條看下車後往哪滑。</p>`+Object.values(D.lifts).sort((a,b)=>(b.down||0)-(a.down||0)).map(L=>`<button class="row" data-lift="${L.id}">${chip('f',L.s)}<strong>${esc(L.n)}</strong><em${L.down?' class="ok"':''}>${dnTag(L)}</em><small>${esc(L.t)}，爬升 ${Math.round(D.N[L.b][1]-D.N[L.a][1])} m｜${esc(L.h)}</small></button>`).join('')}
+  else if(S.tab==='run'){sel=null;showPath=null;const C=D.courses.map(c=>[c,Math.max(1,/^初/.test(c.off)?1:/^中/.test(c.off)?2:3)]).sort((a,b)=>a[0].lv-b[0].lv||a[1]-b[1]);B.innerHTML=lvSeg()+C.filter(([c])=>c.lv<=S.lv).map(([c])=>`<button class="row" data-run="${c.id}">${chip(c.lv,c.off)}<strong>${esc(nm(c))}</strong><em>${c.len.toLocaleString()} m</em><small>平均 ${c.avg}°${c.mx?'，最大 '+c.mx+'°':''}</small></button>`).join('')+(S.lv<3?'<p class="note">混合難度的雪道以最難的一段來分。</p>':'')}
+  else{sel=null;const o=spots(),F=S.from&&o.some(x=>x[0]===S.from)?S.from:'p0',Q=S.to&&o.some(x=>x[0]===S.to)?S.to:'p1',op=s=>o.map(x=>`<option value="${x[0]}"${x[0]===s?' selected':''}>${esc(x[1])}</option>`).join('');S.from=F;S.to=Q;const a=o.find(x=>x[0]===F)[2],b=o.find(x=>x[0]===Q)[2];let r=route(a,b,S.lv),need=S.lv;while(!r&&need<3)r=route(a,b,++need);found=r&&r.path.length?r.path:null;showPath=found?steps(found):null;
+    B.innerHTML=`<label class="f">我在<select id="from">${op(F)}</select></label><label class="f">想去<select id="to">${op(Q)}</select></label>${lvSeg()}<button class="dnb" data-dn aria-pressed="${!!S.dn}">${S.dn?'✓ ':''}能搭纜車下山就搭</button>`+(a===b||r&&!r.path.length?'<p class="note">起點和終點是同一個地方。</p>':!r?'<p class="note">這兩點之間沒有找到連得起來的路線。</p>':(need>S.lv?`<p class="note"><strong>只滑${LV[S.lv]}到不了。</strong>下面這條路會經過${LV[need]}雪道。</p>`:'')+stepList(showPath)+'<button class="go" data-found>模擬走一次</button>')}
+  paint();
+  const pts=showPath?showPath.flatMap(g=>g.kind==='lift'?[D.N[g.a],D.N[g.b]]:g.e.map(e=>D.N[e.b]).concat([D.N[g.a]])):sel?(D.lifts[sel]?D.lifts[sel].pts.map(i=>D.N[i]):D.by[sel].runs.flat().map(p=>D.N[p.i])):null;
+  if(!play)pts?frame(pts,false,.7,1.25):cur.stay||home();save()}
+const show=c=>{cur=c;$('sheet').classList.remove('min');fold();view();$('body').scrollTop=0};
+const fold=()=>$('fold').setAttribute('aria-expanded',!$('sheet').classList.contains('min'));document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=ic(e.dataset.i,21));
+$('body').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if('back'in d)show({k:'list'});else if(d.run)show({k:'run',id:d.run});else if(d.lift)show({k:'lift',id:d.lift});else if(d.t3)show({k:'trip',i:+d.t3});else if(d.lv){S.lv=+d.lv;view()}
+  else if('dn'in d){S.dn=!S.dn;view()}
+  else if('trip'in d)start(trip(D.trips[cur.i].go));else if('found'in d)start(found);else if('down'in d)start([D.E[D.lifts[cur.id].b].find(e=>e.own===cur.id+'-')]);else if('ride'in d)start([D.E[D.lifts[cur.id].a].find(e=>e.own===cur.id)]);
+  else if('ski'in d)start(runP(D.by[cur.id]));else if('way'in d){const c=D.by[cur.id];start([...way(c),...runP(c)])}});
+$('body').addEventListener('change',e=>{if(e.target.id==='from'||e.target.id==='to'){S[e.target.id]=e.target.value;view()}});
+$('nav').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='fold'){$('sheet').classList.toggle('min');fold();return}S.tab=t.dataset.t;show({k:'list'})});
+$('tabs').addEventListener('click',e=>{const r=e.target.dataset.r;if(r&&r!==S.r){history.replaceState(null,'','#'+r);load(r)}});
+addEventListener('hashchange',()=>{const r=location.hash.slice(1);if(SIZE[r]&&r!==S.r)load(r)});
+$('cp').onclick=()=>home();$('sl').onclick=()=>{slopeMode=!slopeMode;$('sl').setAttribute('aria-pressed',slopeMode);paint()};
+$('ex').onclick=()=>{EX=EX===1?1.7:1;$('ex').setAttribute('aria-pressed',EX>1);root.scale.y=EX;showMe();view()};
+$('pp').onclick=()=>{if(play.s>=play.tot){play.s=0;play.jump=1;play.run=true}else play.run=!play.run;$('pp').textContent=play.run?'暫停':'繼續'};
+$('sp').onclick=()=>{play.sp=play.sp===1?2:play.sp===2?4:1;$('sp').textContent=`速度 ${play.sp}×`};
+$('vw').onclick=()=>{play.air=!play.air;$('vw').textContent=play.air?'跟隨視角':'空拍視角'};$('xx').onclick=stop;
+$('scrub').oninput=e=>{play.s=e.target.value/1000*play.tot;play.jump=1;hudT=0;if(play.s<play.tot&&!play.run)$('pp').textContent='繼續'};
+/* GPS: stays on this device */
+let fix=null,watch=null,tt=0,dot=null,centered=false;
+const toast=(m,ms=6000)=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,ms)};
+const BOX={appi:[39.99,140.965],sz:[39.78,140.917],geto:[39.238,140.896]},NAME={appi:'安比高原',sz:'雫石',geto:'夏油高原'};
+const km=(a,b,c,d)=>Math.hypot((a-c)*111.2,(b-d)*111.2*Math.cos(a/57.2958));
+function local(){if(!fix||!D)return null;const n=8192*256,s=Math.asinh(Math.tan(fix.la/57.29577951)),x=((fix.lo+180)/360*n-D.o[0])*D.mpp,z=((1-s/Math.PI)/2*n-D.o[1])*D.mpp;return x>0&&z>0&&x<(D.w-1)*D.mpp&&z<(D.hh-1)*D.mpp?[x,hgt(x,z),z]:null}
+function gpsNode(){const p=local();if(!p)return null;let b=[1e9,null];for(let i=0;i<D.nBase;i++){if(!D.E[i].length)continue;const q=D.N[i],v=Math.hypot(p[0]-q[0],p[2]-q[2]);if(v<b[0])b=[v,i]}return b[0]<400?{i:b[1],d:b[0]}:null}
+function showMe(){LB=LB.filter(l=>l.own!=='me'||(l.e.remove(),false));if(dot)scene.remove(dot),dot=null;const p=local();if(!p)return;
+  const e=document.createElement('b');e.className='gps';e.innerHTML=ic('loc',15)+'<span>我在這裡</span>';$('labels').append(e);LB.push({e,p,own:'me',pr:-1,w:e.offsetWidth,h:e.offsetHeight});
+  dot=new T.Mesh(new T.SphereGeometry(1,16,12),new T.MeshBasicMaterial({color:0x0a6cff,transparent:true}));dot.renderOrder=11;dot.position.set(p[0],p[1]*EX+3,p[2]);scene.add(dot)}
+function onFix(g){const first=!fix;fix={la:g.coords.latitude,lo:g.coords.longitude,ac:g.coords.accuracy};
+  if(first){let b=[1e9];for(const k in BOX){const d=km(fix.la,fix.lo,...BOX[k]);if(d<b[0])b=[d,k]}
+    if(b[0]<5&&b[1]!==S.r){toast(`你在${NAME[b[1]]}，已切換過去`);load(b[1]);return}
+    if(!local()){toast(`你目前不在雪場範圍內，離最近的${NAME[b[1]]}約 ${b[0]<10?b[0].toFixed(1):Math.round(b[0])} km。到現場後會顯示你的位置`);return}}
+  showMe();const p=local();if(p&&!centered&&!play){centered=true;toast(`已定位，誤差約 ${Math.round(fix.ac)} m。「找路」的起點可以選目前位置`);fly(cam.position.clone().sub(ctl.target).setLength(1100).add(new T.Vector3(p[0],p[1]*EX,p[2])),new T.Vector3(p[0],p[1]*EX,p[2]))}
+  if(first&&S.tab==='find'&&cur.k==='list')view()}
+$('me').onclick=()=>{if(watch!=null){navigator.geolocation.clearWatch(watch);watch=null;fix=null;centered=false;showMe();$('me').setAttribute('aria-pressed',false);toast('已關閉定位',2500);if(S.from==='me')S.from='p0';if(S.tab==='find')view();return}
+  if(!navigator.geolocation){toast('這個瀏覽器不支援定位');return}toast('正在定位…',15000);$('me').setAttribute('aria-pressed',true);
+  watch=navigator.geolocation.watchPosition(onFix,e=>{if(fix&&e.code!==1)return;navigator.geolocation.clearWatch(watch);watch=null;$('me').setAttribute('aria-pressed',false);toast(e.code===1?'沒有取得定位權限。到 iPhone「設定」的「隱私權與安全性」→「定位服務」，允許 Safari 網站使用':'目前收不到定位，換到空曠處再試一次',9000)},{enableHighAccuracy:true,maximumAge:5000,timeout:20000})};
+/* tap */
+let dn=null;$('gl').addEventListener('pointerdown',e=>{dn=[e.clientX,e.clientY,Date.now()];flight=null});
+$('gl').addEventListener('pointerup',e=>{if(play||!D||!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>8||Date.now()-dn[2]>500)return;const b=$('gl').getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;let best=[26,null];
+  const t=(p,o)=>{v3.set(p[0],p[1]*EX,p[2]).project(cam);if(v3.z>1)return;const q=Math.hypot((v3.x+1)/2*b.width-x,(1-v3.y)/2*b.height-y);if(q<best[0]&&!hidden(p))best=[q,o]};
+  D.courses.forEach(c=>c.runs.flat().forEach(p=>t(D.N[p.i],{k:'run',id:c.id})));for(const k in D.lifts)D.lifts[k].cab.forEach(p=>t(p,{k:'lift',id:k}));if(best[1])show(best[1])});
+
+/* ---------- loop ---------- */
+function size(){const w=$('stage').clientWidth,h=$('stage').clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(size);ro.observe($('stage'));
+let last=performance.now(),lt=0;const q4=new T.Quaternion(),e4=new T.Euler(),mm=new T.Matrix4(),pv=new T.Vector3(),sv=new T.Vector3();
+function loop(now){requestAnimationFrame(loop);if(!D||!root)return;const dt=Math.min(.06,(now-last)/1000);last=now;draw(dt,now)}
+function draw(dt,now){
+  if(play)tick(dt,now);else{if(flight){let k=Math.min(1,(now-flight.s)/900);k=k*k*(3-2*k);cam.position.lerpVectors(flight.p0,flight.p1,k);ctl.target.lerpVectors(flight.t0,flight.t1,k);if(k>=1)flight=null}ctl.update();const g=hgt(cam.position.x,cam.position.z)*EX+20;if(cam.position.y<g)cam.position.y=g}
+  const dist=play&&!play.air?70:cam.position.distanceTo(ctl.target),ph=$('stage').clientHeight,mpx=2*dist*Math.tan(cam.fov*Math.PI/360)/ph;W=Math.max(3.4,Math.min(48,mpx*8.5));
+  for(const r of ribs){const u=r.m.material.uniforms,k=r.thin?.5:r.lift?.62:1;u.W.value=W*k*(r.on?1.35:1);u.t.value=calm?0:now/1000*.55%1}
+  const cs=Math.max(3,Math.min(28,mpx*6));for(const{L,im,cnt}of cars){const n=L.cab.length-1,off=Math.max(3,W*.5);for(let i=0;i<cnt;i++){let t=(i/cnt+(calm?0:now/1000/(L.seat==='rope'?60:90)))%1*2,up=t<1;if(!up)t=2-t;const f=t*n,j=Math.min(n-1,f|0),a=L.cab[j],b=L.cab[j+1],g=f-j,dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1,s=up?1:-1;e4.set(0,Math.atan2(dx,dz),0);q4.setFromEuler(e4);const z=L.seat==='rope'?cs*2:cs;pv.set(a[0]+dx*g-dz/l*off*s,a[1]+(b[1]-a[1])*g-z*.5,a[2]+dz*g+dx/l*off*s);sv.set(z,z/EX,z);mm.compose(pv,q4,sv);im.setMatrixAt(i,mm)}im.instanceMatrix.needsUpdate=true}
+  if(now-lt>(play?60:33)){lt=now;place();$('nd').setAttribute('transform',`rotate(${Math.atan2(cam.position.x-ctl.target.x,cam.position.z-ctl.target.z)*-57.2958*-1})`)}
+  if(dot)dot.scale.setScalar(Math.max(3,mpx*7));
+  ren.render(scene,cam)}
+async function load(r){S.r=r;save();$('wait').hidden=false;document.querySelectorAll('#tabs [data-r]').forEach(b=>b.setAttribute('aria-selected',b.dataset.r===r));
+  try{if(!cache[r]){const q=await fetch(`data/${r}.json`);if(!q.ok)throw Error(q.status);const rd=q.body.getReader(),ch=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;ch.push(value);n+=value.length;if(S.r===r)$('wait').textContent=`正在載入真實地形 ${Math.min(n/1024,SIZE[r])|0} / ${SIZE[r]} KB`}cache[r]=prep(JSON.parse(await new Blob(ch).text()))}
+    if(S.r!==r)return;D=cache[r];size();build();$('wait').hidden=true;show({k:'list'})}catch(e){console.error(e);$('wait').textContent='地形載入失敗，請檢查網路後重新開啟這一頁'}}
+const boot=d=>{if(d&&SIZE[d.r])Object.assign(S,d);load(S.r)};window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot();
+requestAnimationFrame(loop);
+window.__t={get D(){return D},trip,steps,route,after,lower,draw,start,show,S,nm,spots,cam,ctl,get play(){return play}};
+}
+</script></body></html>
