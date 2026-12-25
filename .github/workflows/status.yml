@@ -1,8 +1,8 @@
 name: Resort status
-# Hourly 06:07-17:07 Japan time in the ski season. The result goes to the "status" branch.
+# Hourly 06:23-17:23 Japan time in the ski season. The result goes to the "status" branch.
 on:
   schedule:
-    - cron: '7 21-23,0-8 * 1-5,11,12 *'
+    - cron: '23 21-23,0-8 * 1-5,11,12 *'
   workflow_dispatch:
   push:
     branches: [main]
