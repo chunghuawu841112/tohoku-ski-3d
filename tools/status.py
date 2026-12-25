@@ -20,20 +20,15 @@ def mark(s):
     if re.search('運休|見合|停止|終了|[×✕✖Ｘ]',s): return '停駛'
 
 def appi():
-    T=tokens(get('https://www.appi.co.jp/snow-mountain-resort/info/'));J='\n'.join(T)
+    B=get('https://www.appi.co.jp/snow-mountain-resort/info/');RAW=re.sub(r'(?s)<!--.*?-->','',B.decode('utf-8','replace'));T=tokens(B);J='\n'.join(T)
     names={'安比ゴンドラ':'L_G','セントラルクワッド':'L_CQ','セントラル第2リフト':'L_C2','セントラル第5リフト':'L_C5','ザイラークワッド':'L_SQ','ビスタクワッド':'L_VQ'}
-    a=next(i for i,t in enumerate(T) if 'LIFT OPERATION' in t);L={};H={}
-    for i in range(a,min(a+60,len(T))):
-        k=names.get(T[i])
-        if not k or k in L: continue
-        seg=[]
-        for t in T[i+1:i+7]:
-            if t in names or '運行中' in t: break
-            seg.append(t)
-        hrs=next((t for t in seg if re.search(r'\d:\d\d',t)),None);st=next((mark(t) for t in seg if mark(t)),None)
-        L[k]=st or ('時刻 '+hrs if hrs else '未運行');H[k]=hrs
-    raw=get('https://www.appi.co.jp/snow-mountain-resort/info/').decode();q=raw.rfind('LIFT OPERATION');global DBG;DBG=[re.sub(r'\s+',' ',raw[q:q+2600]),T[a:a+30],[t for t in T if 'ゴンドラ' in t or '運行中' in t],T[next(i for i,t in enumerate(T) if 'コースオープン' in t):][:60]]
-    if len(L)<5: raise ValueError(('lifts',L,T[a:a+30]))
+    q=RAW[RAW.rindex('LIFT OPERATION'):];leg=dict(re.findall(r'<li><span class="([\w-]+)">[^<]*</span>\s*([^<\s]+)',q));L={};H={}
+    for li in re.findall(r'(?s)<li>\s*(<div>.*?)</li>',q[:q.index('lift-status')]):
+        n=tokens(li.encode());k=names.get(n[0]) if n else None
+        if not k: continue
+        H[k]=next((t for t in n if re.search(r'\d:\d\d',t)),None);c=re.search(r'<span class="([\w-]+)"',li)
+        L[k]=(mark(leg.get(c[1],'')) or '請看官網') if c else '時刻 '+H[k] if H[k] else '未運行'
+    if len(L)<5: raise ValueError(('lifts',L,leg,q[:500]))
     if L.get('L_G') in('運行中','預定運行') and re.search(r'安比ゴンドラ[^\n]{0,12}\n?[^\n]{0,12}(観光|遊覧)[^\n]{0,8}(運行中|営業中)',J): L['L_G']='只載觀光，不能帶雪具'
     zh={'L_G':'安比ゴンドラ','L_CQ':'セントラルクワッド','L_C2':'セントラル第2','L_C5':'セントラル第5','L_SQ':'ザイラークワッド','L_VQ':'ビスタクワッド'}
     run=[zh[k]+(f'（{H[k]}）' if H[k] else '') for k in L if L[k]=='運行中'];plan=[zh[k] for k in L if L[k]=='預定運行']
@@ -46,7 +41,7 @@ def appi():
         for i in range(g+1,min(g+260,len(T))):
             if T[i] in '〇○◯●' :
                 for t in reversed(T[max(g+1,i-7):i]):
-                    if not re.fullmatch(r'[\d.]*\s*(cm)?|\d+:\d\d|[×〇○◯●]',t) and t not in areas: op.append(re.sub(r'\s+','',t));break
+                    if not re.fullmatch(r'[\d.]*\s*(cm)?|\d+[:：]\d\d|[×〇○◯●]',t) and t not in areas: op.append(re.sub(r'\s+','',t));break
         x+=f"開放雪道 {len(op)} 段"+('：'+'、'.join(op) if 0<len(op)<9 else '')+'。'
     m=re.search(r'(\d+)月(\d+)日\s*(\d+):(\d\d)\s*更新',J);dep=re.search(r'積雪\n(\d+)\s*\n?cm',J)
     r=dict(at=stamp(*m.groups()) if m else STAMP,text=x,lifts=L)
@@ -133,5 +128,5 @@ if __name__=='__main__':
         except Exception as e: log[k]=repr(e)[:900]
     print(json.dumps(log,ensure_ascii=False))
     os.makedirs('out',exist_ok=True)
-    json.dump(dict(read=STAMP,log=log,dbg=DBG,r=out),open('out/status.json','w'),ensure_ascii=False,indent=1)
+    json.dump(dict(read=STAMP,log=log,r=out),open('out/status.json','w'),ensure_ascii=False,indent=1)
     json.dump(cache,open('out/geto-images.json','w'),ensure_ascii=False,indent=1)

@@ -304,16 +304,20 @@ function runP(c){const P=[];c.runs.forEach(r=>r.forEach((p,i)=>{if(i){const a=D.
 const WXON=true,WC=c=>c===0?'晴':c<3?'晴時多雲':c===3?'陰':c<50?'起霧':c<60?'毛毛雨':c<66?'下雨':c<68?'凍雨':c<78?['小雪','下雪','大雪','下雪'][Math.min(3,(c-71)>>1)]:c<83?'陣雨':c<87?'陣雪':'雷雨';
 let WX={},ST=null,wxBad=false;const jst=()=>new Date(Date.now()+324e5).toISOString().slice(0,10),md=d=>+d.slice(5,7)+'/'+ +d.slice(8,10);
 try{WX=JSON.parse(localStorage.getItem('wx'))||{}}catch(e){}
-const liveL=id=>{const x=ST&&ST.date===jst()&&ST.r[D.id]?.lifts?.[id];return x?`<br><strong>今天：${esc(x)}</strong>`:''};
+const tm=a=>(a.slice(0,10)===jst()?'今天':md(a))+' '+a.slice(11),liveL=id=>{const q=ST&&ST.r[D.id],x=q?.at?.slice(0,10)===jst()&&q.lifts?.[id];return x?`<br><strong>${tm(q.at)}：${esc(x)}</strong>`:''};
 function nowIn(){const w=WX[D.id],q=ST&&ST.r[D.id];let h='';
   if(w){const c=w.current,d=w.daily,old=Date.now()-w.at>36e5*3;h+=`<strong>山頂 ${Math.round(c.temperature_2m)}°　${WC(c.weather_code)}　陣風 ${Math.round(c.wind_gusts_10m)} m/s</strong>${old?`<br>這是 ${md(c.time)} ${c.time.slice(11)} 的資料，連上網路後會更新。`:''}<span class="wx">${d.time.map((t,i)=>`<span><b>${t===jst()?'今天':md(t)}</b>${WC(d.weather_code[i])}<br>${Math.round(d.temperature_2m_min[i])}～${Math.round(d.temperature_2m_max[i])}°<br>新雪 ${Math.round(d.snowfall_sum[i])} cm<br>陣風 ${Math.round(d.wind_gusts_10m_max[i])} m/s</span>`).join('')}</span>`}
   else h+=WXON?`<strong>${wxBad?'現在抓不到天氣，連上網路後再開一次':'正在抓天氣…'}</strong><br>`:'';
-  if(q)h+=`<strong>${ST.date===jst()?'今天':md(ST.date)+' 查到的'}官方狀況</strong>${q.depth?`　積雪 ${esc(q.depth)}`:''}<br>${esc(q.text)}`;
+  if(q)h+=`<strong>${q.at?tm(q.at)+' ':''}官方狀況</strong>${q.depth?`　積雪 ${esc(q.depth)}`:''}<br>${esc(q.text)}`;
   if(w)h+=`<br><small>天氣是山頂預報，風大時纜車可能停駛。<a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a></small>`;
   if(!WXON)h+='<br><a href="https://chunghuawu841112.github.io/tohoku-ski-3d/" target="_blank" rel="noopener">即時天氣請看可離線的版本</a>';
   return h}
 const now=()=>`<div class="note" id="now">${nowIn()}</div>`,paintNow=()=>{const e=$('now');if(e)e.innerHTML=nowIn()};
-async function live(){const r=D.id;if(!ST)try{ST=await(await fetch('data/status.json',{cache:'no-cache'})).json();paintNow()}catch(e){}
+const good=j=>j&&j.r&&j.r.appi&&j.read?j:null;let stAt=0;
+async function status(){if(!ST){try{ST=good(JSON.parse(localStorage.getItem('st')))}catch(e){}if(!ST)try{ST=good(await(await fetch('data/status.json')).json())}catch(e){}paintNow()}
+  if(Date.now()-stAt<6e5)return;try{const j=good(await(await fetch('https://raw.githubusercontent.com/chunghuawu841112/tohoku-ski-3d/status/status.json',{cache:'no-cache'})).json());if(!j)return;stAt=Date.now();if(ST&&j.read<ST.read)return;ST=j;try{localStorage.setItem('st',JSON.stringify(j))}catch(e){}paintNow();if(S.tab==='lift'&&cur.k==='list'&&!play){const t=$('body').scrollTop;view();$('body').scrollTop=t}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&D)live()});
+async function live(){const r=D.id;status();
   if(!WXON||WX[r]&&Date.now()-WX[r].at<9e5)return;wxBad=false;const[a,o,z]=D.wx;
   try{const x=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${a}&longitude=${o}&elevation=${z}&current=temperature_2m,weather_code,wind_gusts_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_gusts_10m_max&wind_speed_unit=ms&timezone=Asia%2FTokyo&forecast_days=3`);if(!x.ok)throw 0;const j=await x.json();WX[r]={at:Date.now(),current:j.current,daily:j.daily};try{localStorage.setItem('wx',JSON.stringify(WX))}catch(e){}paintNow()}
   catch(e){wxBad=true;paintNow()}}
