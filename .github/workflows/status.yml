@@ -1,41 +1,44 @@
 name: Resort status
-# About hourly, 06:00-17:59 Japan time in the ski season. GitHub may skip a scheduled start, so each
-# hour has three; a start within 40 minutes of the last read does nothing. The result goes to the "status" branch.
+# GitHub starts scheduled runs late or not at all, so one run stays up and reads the resorts every hour,
+# 06:00-17:59 Japan time in the ski season, then hands over to a new run. The many start times are only
+# chances to get going. To stop it: Actions > Resort status > ... > Disable workflow, and cancel the open run.
 on:
   schedule:
-    - cron: '8,28,48 21-23,0-8 * 1-5,11,12 *'
+    - cron: '11,41 20-23 * 1-5,11,12 *'
+    - cron: '23 0-8 * 1-5,11,12 *'
   workflow_dispatch:
+    inputs:
+      chain:
+        description: Set by the previous run when it hands over
+        default: ''
   push:
     branches: [main]
-    paths: [tools/status.py, .github/workflows/status.yml]
+    paths: ['tools/**', .github/workflows/status.yml]
 permissions:
   contents: write
-concurrency: status
+  actions: write
 jobs:
   read:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 345
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TOKEN: ${{ github.token }}
+      CHAIN: ${{ inputs.chain }}
     steps:
       - uses: actions/checkout@v4
-      - id: read
+      - id: only
+        name: One reader at a time
         run: |
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && git fetch -q --depth=1 origin status; then
-            last=$(git show FETCH_HEAD:status.json | python3 -c "import json,sys;print(json.load(sys.stdin)['read'])")
-            if [ $(( $(date +%s) - $(date -d "$last:00+09:00" +%s) )) -lt 2400 ]; then echo "read at $last already"; exit 0; fi
-          fi
-          echo done=1 >> "$GITHUB_OUTPUT"
-          pip install -q pillow
-          cp data/status.json old.json
-          if git fetch -q --depth=1 origin status; then
-            git show FETCH_HEAD:status.json > old.json
-            git show FETCH_HEAD:geto-images.json > imgs.json || rm -f imgs.json
-          fi
-          [ "$GITHUB_EVENT_NAME" = push ] && rm -f imgs.json
-          python3 tools/status.py old.json imgs.json
-      - if: steps.read.outputs.done == '1'
+          others=$(gh run list -w status.yml --json databaseId,status -q ".[]|select(.status!=\"completed\" and .databaseId!=$GITHUB_RUN_ID)|.databaseId")
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -n "$others" ]; then echo "another run is reading"; echo go=0 >> $GITHUB_OUTPUT; exit 0; fi
+          if [ -z "$CHAIN" ]; then for r in $others; do gh run cancel $r || true; done; fi
+          echo go=1 >> $GITHUB_OUTPUT
+      - if: steps.only.outputs.go == '1'
         run: |
-          cd out && git init -q -b status
-          git add . && git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "status"
-          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" status
-        env:
-          TOKEN: ${{ github.token }}
+          pip install -q pillow playwright && python3 -m playwright install --with-deps chromium > /dev/null
+          rc=0; bash tools/loop.sh || rc=$?
+          if [ $rc = 3 ]; then
+            m=$(TZ=Asia/Tokyo date +%-m); case $m in 6|7|8|9|10) exit 0;; esac
+            gh workflow run status.yml -f chain=1
+          elif [ $rc != 0 ]; then exit $rc; fi
