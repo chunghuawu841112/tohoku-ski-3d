@@ -139,6 +139,7 @@ def geto(cache):
         q=seg.get(c,['open'])
         if '?' not in q: R[c.lower()]=['closed',''] if any(z in('closed','standby') for z in q) else ['open','沒壓雪' if 'ungroomed' in q else '']
     x+=f"開放雪道 {sum(v[0]!='closed' for v in R.values())} 條。"
+    if NOW.hour<8: x+='這是早上 8 點前讀的，官網可能還是前一天的狀況。'
     return dict(at=STAMP,text=x+'官網沒公布積雪厚度。',lifts=L,runs=R)
 
 if __name__=='__main__':
