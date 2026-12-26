@@ -9,7 +9,7 @@ Settings → Pages → Source 選 Deploy from a branch → Branch 選 `main`、�
 改了任何檔案後，把 `sw.js` 第一個常數 `V` 的編號加一，手機才會抓新版（開啟兩次後生效）。
 
 ## 官方開放狀況（自動）
-`.github/workflows/status.yml` 在 11–5 月，每天日本時間 06:23–17:23 每小時讀一次安比、夏油、田澤湖官網，結果放在 `status` 分支的 `status.json`，app 直接讀那裡。
+`.github/workflows/status.yml` 在 11–5 月，每天日本時間 06:00–17:59，目標每小時讀一次（每小時排三個時間點，GitHub 可能略過，40 分鐘內讀過就不重讀）安比、夏油、田澤湖官網，結果放在 `status` 分支的 `status.json`，app 直接讀那裡。
 - 讀不到的雪場會保留上一次的內容和時間，錯誤寫在 `log`。
 - 雫石官網擋自動讀取，沒有納入。
 - 要停用：Actions → Resort status → 右上角 ⋯ → Disable workflow。

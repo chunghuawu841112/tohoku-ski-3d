@@ -1,8 +1,9 @@
 name: Resort status
-# Hourly 06:23-17:23 Japan time in the ski season. The result goes to the "status" branch.
+# About hourly, 06:00-17:59 Japan time in the ski season. GitHub may skip a scheduled start, so each
+# hour has three; a start within 40 minutes of the last read does nothing. The result goes to the "status" branch.
 on:
   schedule:
-    - cron: '23 21-23,0-8 * 1-5,11,12 *'
+    - cron: '8,28,48 21-23,0-8 * 1-5,11,12 *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -16,7 +17,13 @@ jobs:
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
-      - run: |
+      - id: read
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && git fetch -q --depth=1 origin status; then
+            last=$(git show FETCH_HEAD:status.json | python3 -c "import json,sys;print(json.load(sys.stdin)['read'])")
+            if [ $(( $(date +%s) - $(date -d "$last:00+09:00" +%s) )) -lt 2400 ]; then echo "read at $last already"; exit 0; fi
+          fi
+          echo done=1 >> "$GITHUB_OUTPUT"
           pip install -q pillow
           cp data/status.json old.json
           if git fetch -q --depth=1 origin status; then
@@ -25,7 +32,8 @@ jobs:
           fi
           [ "$GITHUB_EVENT_NAME" = push ] && rm -f imgs.json
           python3 tools/status.py old.json imgs.json
-      - run: |
+      - if: steps.read.outputs.done == '1'
+        run: |
           cd out && git init -q -b status
           git add . && git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "status"
           git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" status
