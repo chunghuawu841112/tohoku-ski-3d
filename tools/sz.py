@@ -3,7 +3,7 @@ If the queue is too long, or anything but the queue and the page shows up, give 
 import sys,re,json,unicodedata,datetime as dt
 U='https://www.princehotels.co.jp/ski/shizukuishi/winter/coursemap/'
 JS=r"""()=>{const out={lifts:[],runs:[]};
-for(const a of document.querySelectorAll('a[href^="#course-cont"],a[href^="#lift-cont"]')){const p=[...a.querySelectorAll('p')];
+for(const a of document.querySelectorAll('a[href^="#course-cont"],a[href^="#lift-cont"]')){if(!a.querySelector('p.status'))continue;const p=[...a.querySelectorAll('p')];
  (a.getAttribute('href').startsWith('#lift')?out.lifts:out.runs).push({t:a.textContent.replace(/\s+/g,' ').trim(),html:p.slice(0,3).map(e=>e.outerHTML.replace(/\s+/g,' ')).join('')})}
 out.text=document.body.innerText;out.legend=[...document.querySelectorAll('p')].filter(e=>/(滑走可否|運行状況)\s*：/.test(e.textContent)).map(e=>e.outerHTML.replace(/\s+/g,' '));return out}"""
 def read(wait):
