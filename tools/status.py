@@ -142,10 +142,89 @@ def geto(cache):
     if NOW.hour<8: x+='這是早上 8 點前讀的，官網可能還是前一天的狀況。'
     return dict(at=STAMP,text=x+'官網沒公布積雪厚度。',lifts=L,runs=R)
 
+def row(T,name,stop):
+    """value cells that follow a label in a two-column table"""
+    i=next((i for i,t in enumerate(T) if t==name),None)
+    if i is None: return None
+    v=[]
+    for t in T[i+1:i+4]:
+        if t in stop: break
+        v.append(t)
+    return ' '.join(v)
+def norm(b): return [re.sub(r'\s+',' ',unicodedata.normalize('NFKC',t)) for t in tokens(b)]
+def course(w):
+    if w is None or w=='': return None
+    c=re.match('[〇○◯◎●△▲×✕✖X]',w)
+    if not c: return None
+    if c[0] in '×✕✖X': return ['closed','']
+    p=re.search('(上部|中部|下部|一部)',w)
+    if c[0] in '△▲': return ['part','只開'+p[1].replace('一部','一部分')] if p else ['closed','']
+    return ['part','只開'+p[1].replace('一部','一部分')] if p else ['open','沒壓雪' if '非圧雪' in w else '']
+def say(zh,L,H):
+    run=[zh[k]+(f'（{H[k]}）' if H.get(k) else '') for k in L if L[k]=='運行中'];plan=[zh[k]+(f'（{H[k]}）' if H.get(k) else '') for k in L if L[k]=='預定運行'];wait=[zh[k] for k in L if L[k]=='準備中']
+    x='運行：'+'、'.join(run)+'。' if run else '' if plan else '目前沒有纜車在運行。'
+    if plan: x+='預定運行：'+'、'.join(plan)+'。'
+    if wait: x+='準備中：'+'、'.join(wait)+'。'
+    return x
+def am():
+    T=norm(get('https://www.qkamura.or.jp/iwate/ski/'));J='\n'.join(T)
+    zh={'L_1A':'第1リフトA','L_1B':'第1リフトB','L_2':'第2リフト','L_3':'第3リフト'}
+    N={'第1ペアリフトA':'L_1A','第1ペアリフトB':'L_1B','第2ペアリフト':'L_2','第3ペアリフト':'L_3'}
+    C={'K(カラマツスロープ)':'kara','FR(双子林間コース)':'rin','SS(白樺スロープ)':'shira','T(トドマツスロープ)':'todo','FK(双子滑降コース)':'fk','M1(ミズナラスロープ上部)':'miz 上段','M2(ミズナラスロープ下部)':'miz 下段','SL(スラロームバーン)':'sl'}
+    stop=set(N)|set(C)|{'表示の見方'};L={};H={}
+    for i,t in enumerate(T):                                   # labels may carry a note such as (12/26~予定)
+        k=next((N[n] for n in N if t.startswith(n)),None)
+        if not k or k in L: continue
+        w=' '.join(T[i+1:i+3]);s='準備中' if re.match('[△▲]',w) else mark(w[:12])
+        if not s: continue
+        L[k]=s;h=re.search(r'(\d+:\d\d)\s*[~〜～-]\s*(\d+:\d\d)',w);H[k]=f'{h[1]}–{h[2]}' if h else None
+    if len(L)<4: raise ValueError(('lifts',L,[t for t in T if 'リフト' in t][:20]))
+    seg={};R={}
+    for n,k in C.items():
+        c=course(row(T,n,stop))
+        if c is None: print('unknown course word:',n,row(T,n,stop));continue
+        k,_,part=k.partition(' ')
+        if part: seg.setdefault(k,[]).append((part,'closed' if c[0]=='closed' else 'open'))
+        else: R[k]=c
+    R.update({k:merge(v) for k,v in seg.items()})
+    if len(R)<6: raise ValueError(('runs',R))
+    x=say(zh,L,H)+f"開放雪道 {sum(v[0]!='closed' for v in R.values())} 條。"
+    m=re.search(r'\d{4}年(\d+)月(\d+)日\s*(\d+):(\d\d)\s*更新',J);d=re.search(r'積雪\(山麓\)[^\d]{0,40}(\d+)\s*cm',J);nw=re.search(r'新雪\(昨晩\)[^\d]{0,40}(\d+)\s*cm',J)
+    if nw and nw[1]!='0': x+=f'昨晚新雪 {nw[1]} cm。'
+    r=dict(at=stamp(*m.groups()) if m else STAMP,text=x,lifts=L,runs=R)
+    if d: r['depth']=d[1]+' cm（山麓）'
+    return r
+def ok():
+    T=norm(get('https://www.okunakayamakogen.jp/winter-season/lift-status/'));J='\n'.join(T)
+    N={f'第{i}リフト':f'L_{i}' for i in(1,3,4,5,6)};zh={v:k for k,v in N.items()}
+    C={'ぶなの木':'bun','つばめ':'tsu','こなゆき':'kon','山彦':'yam','こぐまゲレンデ':'kog','西岳':'nis','はやぶさ':'hay','やまばと':'yb','しらかば':'shi','ビギナー':'big','かもしか':'kam'}
+    stop=set(N)|set(C)|{'コース名'};L={};H={}
+    m=re.search(r'\d{4}/(\d+)/(\d+)\s*(\d+)時(\d+)分\s*現在',J);at=stamp(m[1],m[2],m[3],f'{int(m[4]):02}') if m else STAMP
+    for n,k in N.items():
+        w=row(T,n,stop)
+        if not w: continue
+        h=re.search(r'(\d+):(\d\d)\s*[~〜～-]\s*(\d+:\d\d)',w)
+        if h and not re.search('運休|見合|停止',w):             # a row that only lists hours is a lift that runs that day
+            H[k]=f'{h[1]}:{h[2]}–{h[3]}';L[k]='預定運行' if at[:10]==STAMP[:10] and STAMP[11:]<f'{int(h[1]):02}:{h[2]}' else '運行中'
+        else: L[k]=mark(w) or w[:12]
+    if len(L)<4: raise ValueError(('lifts',L,[t for t in T if 'リフト' in t][:20]))
+    R={}
+    for n,k in C.items():
+        c=course(row(T,n,stop))
+        if c is None: print('unknown course word:',n,row(T,n,stop))
+        else: R[k]=c
+    if len(R)<8: raise ValueError(('runs',R))
+    x=say(zh,L,H)+f"開放雪道 {sum(v[0]!='closed' for v in R.values())} 條。"
+    d=re.search(r'自然積雪\D{0,12}(\d+)\s*cm',J);p=re.search(r'圧雪後\D{0,12}(\d+)\s*cm',J)
+    if p: x+=f'壓雪後 {p[1]} cm。'
+    r=dict(at=at,text=x,lifts=L,runs=R)
+    if d: r['depth']=d[1]+' cm'
+    return r
+
 if __name__=='__main__':
     old=json.load(open(sys.argv[1]));cache=json.load(open(sys.argv[2])) if os.path.exists(sys.argv[2]) else {}
     out=dict(old['r']);log={}
-    for k,f in dict(appi=appi,tz=tz,geto=lambda:geto(cache)).items():
+    for k,f in dict(appi=appi,tz=tz,geto=lambda:geto(cache),am=am,ok=ok).items():
         try: out[k]=f();log[k]='ok'
         except Exception as e: log[k]=repr(e)[:900]
     print(json.dumps(log,ensure_ascii=False))
