@@ -13,7 +13,7 @@ Settings → Pages → Source 選 Deploy from a branch → Branch 選 `main`、�
 `.github/workflows/status.yml` 在 11–5 月啟動一個持續執行的工作：日本時間 06:00–17:59 每小時讀一次五座官網，滿 5 小時就啟動下一個接手。結果放在 `status` 分支的 `status.json`，app 直接讀那裡。
 
 - `tools/status.py` 讀安比、夏油、田澤湖、奧中山高原；`tools/sz.py` 用瀏覽器在雫石官網照順序排隊，最多等 15 分鐘。
-- 網張溫泉官網回覆 403（不接受自動讀取），所以不讀，app 只放官網連結。
+- 網張溫泉官網回覆 403（不接受自動讀取），所以不讀，app 放官網連結，並讓使用者自己點選當天有開的（只存在手機，隔天清空）。
 - 讀不到的雪場會保留上一次的內容和時間，錯誤寫在 `log`。
 - 每天第一次啟動靠 GitHub 排程，可能會晚。
 - 立刻更新：Actions → Resort status → Run workflow。
