@@ -166,34 +166,6 @@ def say(zh,L,H):
     if plan: x+='預定運行：'+'、'.join(plan)+'。'
     if wait: x+='準備中：'+'、'.join(wait)+'。'
     return x
-def am():
-    T=norm(get('https://www.qkamura.or.jp/iwate/ski/'));J='\n'.join(T)
-    zh={'L_1A':'第1リフトA','L_1B':'第1リフトB','L_2':'第2リフト','L_3':'第3リフト'}
-    N={'第1ペアリフトA':'L_1A','第1ペアリフトB':'L_1B','第2ペアリフト':'L_2','第3ペアリフト':'L_3'}
-    C={'K(カラマツスロープ)':'kara','FR(双子林間コース)':'rin','SS(白樺スロープ)':'shira','T(トドマツスロープ)':'todo','FK(双子滑降コース)':'fk','M1(ミズナラスロープ上部)':'miz 上段','M2(ミズナラスロープ下部)':'miz 下段','SL(スラロームバーン)':'sl'}
-    stop=set(N)|set(C)|{'表示の見方'};L={};H={}
-    for i,t in enumerate(T):                                   # labels may carry a note such as (12/26~予定)
-        k=next((N[n] for n in N if t.startswith(n)),None)
-        if not k or k in L: continue
-        w=' '.join(T[i+1:i+3]);s='準備中' if re.match('[△▲]',w) else mark(w[:12])
-        if not s: continue
-        L[k]=s;h=re.search(r'(\d+:\d\d)\s*[~〜～-]\s*(\d+:\d\d)',w);H[k]=f'{h[1]}–{h[2]}' if h else None
-    if len(L)<4: raise ValueError(('lifts',L,[t for t in T if 'リフト' in t][:20]))
-    seg={};R={}
-    for n,k in C.items():
-        c=course(row(T,n,stop))
-        if c is None: print('unknown course word:',n,row(T,n,stop));continue
-        k,_,part=k.partition(' ')
-        if part: seg.setdefault(k,[]).append((part,'closed' if c[0]=='closed' else 'open'))
-        else: R[k]=c
-    R.update({k:merge(v) for k,v in seg.items()})
-    if len(R)<6: raise ValueError(('runs',R))
-    x=say(zh,L,H)+f"開放雪道 {sum(v[0]!='closed' for v in R.values())} 條。"
-    m=re.search(r'\d{4}年(\d+)月(\d+)日\s*(\d+):(\d\d)\s*更新',J);d=re.search(r'積雪\(山麓\)[^\d]{0,40}(\d+)\s*cm',J);nw=re.search(r'新雪\(昨晩\)[^\d]{0,40}(\d+)\s*cm',J)
-    if nw and nw[1]!='0': x+=f'昨晚新雪 {nw[1]} cm。'
-    r=dict(at=stamp(*m.groups()) if m else STAMP,text=x,lifts=L,runs=R)
-    if d: r['depth']=d[1]+' cm（山麓）'
-    return r
 def ok():
     T=norm(get('https://www.okunakayamakogen.jp/winter-season/lift-status/'));J='\n'.join(T)
     N={f'第{i}リフト':f'L_{i}' for i in(1,3,4,5,6)};zh={v:k for k,v in N.items()}
@@ -224,7 +196,7 @@ def ok():
 if __name__=='__main__':
     old=json.load(open(sys.argv[1]));cache=json.load(open(sys.argv[2])) if os.path.exists(sys.argv[2]) else {}
     out=dict(old['r']);log={}
-    for k,f in dict(appi=appi,tz=tz,geto=lambda:geto(cache),am=am,ok=ok).items():
+    for k,f in dict(appi=appi,tz=tz,geto=lambda:geto(cache),ok=ok).items():
         try: out[k]=f();log[k]='ok'
         except Exception as e: log[k]=repr(e)[:900]
     print(json.dumps(log,ensure_ascii=False))
