@@ -3,6 +3,11 @@
 push(){ ( cd out && rm -rf .git && git init -q -b status && git add . && git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm status &&
   git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" status ); }
 day(){ local h; h=$(TZ=Asia/Tokyo date +%-H); [ "$h" -ge 6 ] && [ "$h" -le 17 ]; }
+# GitHub often skips the 05:00-06:00 start times. A run that starts between 01:00 and 05:59 waits for 06:00, then hands over.
+if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+  now=$(date +%s); six=$(TZ=Asia/Tokyo date -d 06:00 +%s); left=$((six-now))
+  [ $left -gt 0 ] && [ $left -le 18000 ] && { sleep $((left+5)); exit 3; }
+fi
 end=$((SECONDS+18000)); first=1
 while [ -n "$first" ] || day; do
   t=$SECONDS
